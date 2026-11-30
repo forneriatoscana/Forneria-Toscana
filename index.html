@@ -3174,6 +3174,8 @@ window.FT_CONFIG = {
       },
       pagamento: {
         ler: async function (semana) { const d = await ok(sb.from('pagamentos').select('dados').eq('semana_inicio', semana).maybeSingle()); return d ? d.dados : null; },
+        // semanas salvas com início entre "de" e "ate" (para o fluxo de caixa)
+        listar: async function (de, ate) { return ok(sb.from('pagamentos').select('semana_inicio,dados').gte('semana_inicio', de).lte('semana_inicio', ate).order('semana_inicio')); },
         salvar: async function (semana, dados) {
           const calc = FT.calc.calcularPagamento(dados);
           await ok(sb.from('pagamentos').upsert({ semana_inicio: semana, dados: dados, total: calc.totais.total, atualizado_em: new Date().toISOString() }));
@@ -3432,6 +3434,7 @@ window.FT_CONFIG = {
       },
       pagamento: {
         ler: function (s) { return espera(db.pagamentos[s] || null); },
+        listar: function (de, ate) { return espera(Object.keys(db.pagamentos).filter(function (k) { return k >= de && k <= ate; }).sort().map(function (k) { return { semana_inicio: k, dados: clonar(db.pagamentos[k]) }; })); },
         salvar: function (s, d) { db.pagamentos[s] = clonar(d); substituirMO(s, FT.somaDias(s, 6), FT.calc.itensMaoDeObra(d)); return espera(null); }
       },
       acessos: {
@@ -7404,6 +7407,33 @@ window.FT_CONFIG = {
     $('#ini-form').addEventListener('submit', salvarIni);
   }
 
+  /* ---------- 10% e diárias: vêm da tela Pagamento 10% ----------
+   * Cada semana salva lá (segunda a domingo) é paga na segunda-feira seguinte. Nessas semanas,
+   * a conta "10%" (e "DIÁRIA...") do relatório importado não entra, para não contar duas vezes. */
+  function eh10Fin(r) {
+    return r.tipo === 'pagar' && FT.semAcento(r.grupo) === 'FOLHA DE PAGAMENTO' && /^10 ?%$|^DIARIA/.test(FT.semAcento(r.operacao).trim());
+  }
+  async function semanas10(de, ate) {
+    let lista = [];
+    try { lista = await FT.store.pagamento.listar(FT.somaDias(de, -13), ate); } catch (e) { console.warn('pagamentos indisponíveis', e); return []; }
+    return lista.map(function (x) {
+      const pag = FT.somaDias(x.semana_inicio, 7), calc = C.calcularPagamento(x.dados);
+      const porId = {}; x.dados.pessoas.forEach(function (p) { porId[p.id] = p; });
+      const pessoas = calc.pessoas.filter(function (r) { return r.total > 0.004; }).map(function (r) { const p = porId[r.id] || {}; return { nome: p.nome || '', total: r.total, pago: !!p.pago }; });
+      return { semana: x.semana_inicio, pag: pag, janelaFim: FT.somaDias(pag, 6), total: FT.r2(pessoas.reduce(function (t, p) { return t + p.total; }, 0)), pessoas: pessoas };
+    }).filter(function (w) { return w.pessoas.length; });
+  }
+  function naJanela(sems, d) { return sems.some(function (w) { return d >= w.pag && d <= w.janelaFim; }); }
+  // resumo do fluxo: tira o 10% importado das semanas da tela e põe o total da tela no dia do pagamento
+  FT.fluxo10 = async function (resumo, de, ate) {
+    const sems = await semanas10(de, ate);
+    if (!sems.length) return { resumo: resumo, sems: sems, tirado: 0 };
+    let tirado = 0;
+    const r = resumo.filter(function (x) { const fora = eh10Fin(x) && naJanela(sems, String(x.data).slice(0, 10)); if (fora) tirado += Math.abs(+x.total || 0); return !fora; });
+    sems.forEach(function (w) { if (w.pag >= de && w.pag <= ate) r.push({ data: w.pag, tipo: 'pagar', grupo: 'FOLHA DE PAGAMENTO', operacao: '10%', conta: 'SICREDI', total: -w.total }); });
+    return { resumo: r, sems: sems, tirado: FT.r2(tirado) };
+  };
+
   /* ---------- carregar o mês ---------- */
   async function irPara(mes) {
     st.mes = mes;
@@ -7413,7 +7443,9 @@ window.FT_CONFIG = {
       st.ini = await FT.store.fluxo.saldoInicial();
       const de = st.ini && st.ini.data < primeiro ? FT.somaDias(st.ini.data, 1) : primeiro;
       const dados = await FT.store.fluxo.carregar(de, ultimo);
-      st.f = C.fluxoMes(mes, dados.resumo, dados.dias, st.ini);
+      const a10 = await FT.fluxo10(dados.resumo, de, ultimo);
+      st.sems10 = a10.sems;
+      st.f = C.fluxoMes(mes, a10.resumo, dados.dias, st.ini);
       st.vencidos = await FT.store.fluxo.vencidos(FT.hoje());
       desenhar();
     } catch (e) { FT.aviso('Não consegui carregar o fluxo de caixa: ' + FT.textoErro(e) + '. Confira se o SQL da atualização 6 (fluxo) foi rodado no Supabase.', true); }
@@ -7430,7 +7462,7 @@ window.FT_CONFIG = {
     $('#fx-kpis').innerHTML = [
       { t: 'Saldo no início do mês', v: f.abertura != null ? FT.moeda(f.abertura) : '—', s: f.abertura == null ? 'Informe o saldo inicial' : (f.aberturaExtrato ? 'Extrato do último dia do mês anterior' : 'Calculado pelo sistema') },
       { t: 'Entradas', v: FT.moeda(t.entrada), s: t.extrato ? 'Extrato ' + FT.moeda(t.extrato) + ' · previsto no resto' : 'Previsto pelo relatório de contas a receber' },
-      { t: 'Saídas', v: FT.moeda(t.saidas), s: t.dinSai ? 'Pelo banco · fora ' + FT.moeda(-t.dinSai) + ' em dinheiro' : 'Contas a pagar com vencimento no mês', neg: true },
+      { t: 'Saídas', v: FT.moeda(t.saidas), s: (t.dinSai ? 'Pelo banco · fora ' + FT.moeda(-t.dinSai) + ' em dinheiro' : 'Contas a pagar com vencimento no mês') + ((st.sems10 || []).some(function (w) { return w.pag.slice(0, 7) === st.mes; }) ? ' · 10% pela tela Pagamento 10%' : ''), neg: true },
       { t: 'Resultado do mês', v: FT.moeda(t.resultado), s: t.resultado < 0 ? 'Saiu mais do que entrou' : 'Entradas menos saídas', vermelho: t.resultado < -0.004, pos: t.resultado > 0.004 },
       { t: 'Saldo no fim do mês', v: t.saldoFinal != null ? FT.moeda(t.saldoFinal) : '—', s: t.saldoFinal != null && t.saldoFinal < 0 ? 'Conta no negativo' : 'Saldo esperado no último dia', d: !(t.saldoFinal < 0), vermelho: t.saldoFinal < 0 },
       { t: 'Conciliação', v: t.diasConciliados + ' dias ok', s: t.diasComDif ? t.diasComDif + ' dia(s) com diferença' : 'Nenhuma diferença', alerta: t.diasComDif > 0 }
@@ -7537,6 +7569,14 @@ window.FT_CONFIG = {
     $('#dd-din-bloco').hidden = true;
     try {
       const x = await FT.store.fluxo.doDia(d); if (st.dia !== d) return;
+      // 10% do dia: o que está na tela Pagamento 10% substitui a conta "10%" importada
+      const sems = st.sems10 || [];
+      if (naJanela(sems, d)) x.lancamentos = x.lancamentos.filter(function (r) { return !eh10Fin(r); });
+      sems.filter(function (w) { return w.pag === d; }).forEach(function (w) {
+        w.pessoas.forEach(function (p) {
+          x.lancamentos.push({ nome: p.nome, tipo: 'pagar', conta: 'SICREDI', grupo: 'FOLHA DE PAGAMENTO', operacao: '10%', descricao: 'TELA PAGAMENTO 10% · SEMANA ' + FT.ddmm(w.semana) + ' A ' + FT.ddmm(FT.somaDias(w.semana, 6)), valor: -p.total, situacao: p.pago ? 'PAGO' : 'A PAGAR' });
+        });
+      });
       st.doDia = x;
       const linhas = function (l, vazio) {
         return l.length ? '<thead><tr><th>Nome</th><th>Operação</th><th>Descrição</th><th>Conta</th><th>Situação</th><th class="num">Valor</th></tr></thead><tbody>' +
@@ -7753,6 +7793,7 @@ window.FT_CONFIG = {
     $('#an-rotulo').textContent = st.meses === 1 ? nomeMes(mes) : nomeMes(primeiro) + ' a ' + nomeMes(mes);
     try {
       const dados = await FT.store.fluxo.carregar(de, ate);
+      if (FT.fluxo10) dados.resumo = (await FT.fluxo10(dados.resumo, de, ate)).resumo;
       st.d = calcular(dados, de, ate);
       desenhar();
     } catch (e) { FT.aviso('Não consegui carregar a análise: ' + FT.textoErro(e) + '. Confira se o SQL da atualização 6 (fluxo) foi rodado.', true); }
