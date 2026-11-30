@@ -925,6 +925,10 @@ table.lista.vp-dias .num { min-width: 64px; }
 .dc-aviso { display: block; color: var(--aviso-ink); font-size: 11.5px; margin-top: 2px; }
 .dc-lidos tr.conc-falta td { background: var(--aviso-bg); }
 
+.matriz.dre tr.dre-ign th, .matriz.dre tr.dre-ign td { color: var(--ink-3); text-decoration: line-through; text-decoration-color: color-mix(in srgb, var(--ink-3) 60%, transparent); }
+.dre-ign-tag { display: inline-block; text-decoration: none; font-size: 10px; font-weight: 700; letter-spacing: .03em; color: var(--ink-2); background: var(--surface-2); border: 1px solid var(--line); border-radius: 4px; padding: 0 5px; margin-left: 4px; }
+.matriz.dre tr.dre-ign th .dre-ign-tag { text-decoration: none; }
+
 /* ---------- fila de espera ---------- */
 .fl-add { display: grid; grid-template-columns: minmax(0, 1.4fr) auto minmax(0, 1fr) minmax(0, 1fr) auto; gap: 12px; align-items: end; }
 .fl-add label, .fl-pes { display: grid; gap: 4px; font-size: 13px; font-weight: 600; color: var(--ink-2); }
@@ -3138,6 +3142,7 @@ window.FT_CONFIG = {
         remover: async function (id) { return ok(sb.from('funcionarios').delete().eq('id', id)); }
       },
       vendasFormas: async function (ano) { return ok(sb.from('vw_vendas_formas_mes').select('mes,forma,valor,pedidos').gte('mes', ano + '-01').lte('mes', ano + '-12')); },
+      vendasFormas: async function (ano) { return ok(sb.from('vw_vendas_formas_mes').select('mes,forma,valor,pedidos').gte('mes', ano + '-01').lte('mes', ano + '-12')); },
       fila: {
         listar: async function (dia) { return ok(sb.from('fila_espera').select('*').eq('dia', dia).order('chegada')); },
         salvar: async function (r) {
@@ -3395,6 +3400,7 @@ window.FT_CONFIG = {
         salvarVarios: function (lista) { const r = lista.map(function (f) { f = Object.assign(clonar(f), FT.limparFuncionario(f)); f.id = 'p' + (seq++); f.ativo = true; db.funcionarios.push(f); return f; }); return espera(r); },
         remover: function (id) { db.funcionarios = db.funcionarios.filter(function (x) { return x.id !== id; }); return espera(null); }
       },
+      vendasFormas: function () { return espera(clonar(db.formas || [])); },
       vendasFormas: function () { return espera(clonar(db.formas || [])); },
       fila: {
         listar: function (dia) { db.fila = db.fila || []; return espera(db.fila.filter(function (r) { return r.dia === dia; }).map(clonar)); },
@@ -10899,7 +10905,7 @@ window.FT_CONFIG = {
   /* ---------- dados financeiros por mês ---------- */
   function calcularDados(ano) {
     const meses = {};
-    for (let m = 1; m <= 12; m++) meses[ano + '-' + String(m).padStart(2, '0')] = { v: {}, det: {}, vendas: 0, contas: 0, pg10: false, dezFin: 0 };
+    for (let m = 1; m <= 12; m++) meses[ano + '-' + String(m).padStart(2, '0')] = { v: {}, det: {}, ign: {}, vendas: 0, contas: 0, pg10: false, dezFin: 0, fontes: {} };
     const soma = function (x, r, val, det) { x.v[r] = (x.v[r] || 0) + val; const d = x.det[r] = x.det[r] || {}; d[det] = (d[det] || 0) + val; };
     st.vendas.forEach(function (r) {
       const x = meses[String(r.data).slice(0, 7)]; if (!x) return;
@@ -10913,6 +10919,40 @@ window.FT_CONFIG = {
       if (+r.diaria) soma(x, 27, +r.diaria, 'PAGAMENTO 10% · DIÁRIAS ' + (mot ? 'MOTOBOYS' : 'EQUIPE'));
       if (+r.dez_porcento) { if (mot) soma(x, 14, +r.dez_porcento, 'PAGAMENTO 10% · TAXAS DE ENTREGA'); else soma(x, 10, +r.dez_porcento, 'PAGAMENTO 10% · RATEIO DO 10%'); }
     });
+    // folha do sistema (tela Folha de pagamento), pelo mês de referência
+    Object.keys(meses).forEach(function (m) {
+      const f = st.folhas[m]; if (!f || !f.pessoas || !f.pessoas.length) return;
+      const t = FT.calc.calcularFolha(f).totais; if (!t.proventos) return;
+      const x = meses[m]; x.folha = t; x.fontes.folha = true;
+      if (t.salario) soma(x, 26, t.salario, 'FOLHA DO SISTEMA · SALÁRIO FIXO');
+      if (t.porFora) soma(x, 26, t.porFora, 'FOLHA DO SISTEMA · POR FORA');
+      if (t.comissao) soma(x, 30, t.comissao, 'FOLHA DO SISTEMA · COMISSÃO');
+      if (t.cesta) soma(x, 32, t.cesta, 'FOLHA DO SISTEMA · CESTA BÁSICA');
+      if (t.vt) soma(x, 32, t.vt, 'FOLHA DO SISTEMA · VALE TRANSPORTE');
+      if (t.vr) soma(x, 32, t.vr, 'FOLHA DO SISTEMA · VALE REFEIÇÃO');
+    });
+    // 13º salário (aba 13º da Folha de pagamento): líquido de cada colaborador, no mês em que foi marcado como pago
+    if (st.decimo && st.decimo.holerites) {
+      const porFid = {};
+      st.decimo.holerites.forEach(function (h) { if (h.fid && h.liquido != null) porFid[h.fid] = (porFid[h.fid] || 0) + (+h.liquido || 0); });
+      Object.keys(porFid).forEach(function (fid) {
+        const pg = (st.decimo.pagos || {})[fid]; if (!pg) return;
+        const x = meses[String(pg).slice(0, 7)]; if (!x) return;
+        x.fontes.decimo = true; soma(x, 36, FT.r2(porFid[fid]), 'FOLHA DO SISTEMA · 13º SALÁRIO PAGO');
+      });
+    }
+    // contas do financeiro que a folha do sistema já cobre (não somam de novo)
+    function jaNaFolha(x, op) {
+      const o = k(op);
+      if (x.fontes.decimo && /13/.test(o)) return true;
+      if (!x.folha) return false;
+      if (/SALARIO|ADIANTAMENTO A FUNC|VALE$|\/ VALE|PENSAO/.test(o) && !/FAMILIA/.test(o)) return true;
+      if (/COMISSAO/.test(o)) return !!x.folha.comissao;
+      if (/CESTA BASICA/.test(o)) return !!x.folha.cesta;
+      if (/VALE TRANSPORTE/.test(o)) return !!x.folha.vt;
+      if (/VALE REFEICAO|VALE ALIMENTACAO/.test(o)) return !!x.folha.vr;
+      return false;
+    }
     st.fluxo.forEach(function (r) {
       const x = meses[String(r.data).slice(0, 7)]; if (!x || r.tipo === 'receber') return;
       const v = -(+r.total || 0); if (!v) return;
@@ -10920,6 +10960,7 @@ window.FT_CONFIG = {
       x.contas++;
       const det = String(r.grupo).toUpperCase() + ' · ' + String(r.operacao).toUpperCase();
       if (lin === 'dez') { x.dezFin += v; return; }
+      if (k(r.grupo) === 'FOLHA DE PAGAMENTO' && jaNaFolha(x, r.operacao)) { const ig = x.ign[lin] = x.ign[lin] || {}; ig[det] = (ig[det] || 0) + v; return; }
       soma(x, lin, v, det);
     });
     Object.keys(meses).forEach(function (m) {
@@ -11013,6 +11054,8 @@ window.FT_CONFIG = {
       '<section class="painel"><h3>Indicadores</h3><p class="sub" id="dre-ind-sub"></p><div class="rolagem"><table class="matriz dre" id="dre-ind"></table></div></section>' +
       '<div class="painel nota"><h3>De onde vem cada linha</h3><ul>' +
       '<li><b>Faturamento</b>: vendas do Sischef já sem os descontos, com taxa de serviço e taxa de entrega. Um mês só aparece depois de importar os pedidos dele.</li>' +
+      '<li><b>Folha dos fixos</b>: quando o mês tem a folha lançada em Folha de pagamento, salário fixo, por fora, comissão, cesta, vale-transporte e vale-refeição vêm de lá (pelo mês de referência). As contas de salário, vale e benefícios do financeiro desse mês não somam de novo (aparecem riscadas no detalhe). FGTS, INSS, férias, rescisão, horas extras e demais custos continuam vindo do financeiro.</li>' +
+      '<li><b>13º salário</b>: o líquido de cada colaborador na aba 13º da Folha de pagamento, no mês em que foi marcado como pago. Nesse mês a conta de 13º do financeiro não soma de novo.</li>' +
       '<li><b>Taxa de serviço repassada, entregas e diárias</b>: da tela Pagamento 10%. Se o mês não tiver semanas lançadas lá, usa a conta "10%" do financeiro.</li>' +
       '<li><b>Despesas</b>: relatório de contas a pagar, pela data de vencimento, inclusive CAIXA DINHEIRO. CMV = compras de mercadoria, bebidas e hortifruti do mês.</li>' +
       '<li><b>Taxas das operadoras de cartão</b>: a operadora desconta antes de depositar, então não vem das contas a pagar. O sistema calcula pelas vendas no crédito e no débito do Sischef × as taxas informadas em "Taxas da maquininha". Se o mês tiver a conta Bancário · Taxas cartão lançada, vale o financeiro.</li>' +
@@ -11069,7 +11112,8 @@ window.FT_CONFIG = {
         FT.store.funcionarios.listar(),
         FT.store.config.ler('dre_manuais'),
         FT.store.config.ler('taxas_cartao'),
-        FT.store.vendasFormas(ano).catch(function (e) { st.erroFormas = FT.textoErro(e); return []; })
+        FT.store.vendasFormas(ano).catch(function (e) { st.erroFormas = FT.textoErro(e); return []; }),
+        FT.store.config.ler('decimo_' + ano).catch(function () { return null; })
       ]);
       st.ind = r[0];
       const doAno = function (x) { return String(x.data).slice(0, 4) === String(ano); };
@@ -11080,6 +11124,8 @@ window.FT_CONFIG = {
       st.manuais = r[3] || {};
       st.taxas = Object.assign({}, TAXAS_PADRAO, r[4] || {});
       st.formas = r[5] || [];
+      st.decimo = r[6] || null;
+      st.folhas = st.ind.folhas || {};
       recalcular();
     } catch (e) { FT.aviso('Não consegui montar a DRE: ' + FT.textoErro(e), true); }
   }
@@ -11103,18 +11149,19 @@ window.FT_CONFIG = {
         const mm = ms.filter(function (m) { return Math.ceil(+m.slice(5) / 3) === t; });
         if (mm.length) cols.push({ id: 'T' + t, rot: t + 'º trimestre', sub: mm.map(rotMes).join(' · '), meses: mm });
       });
-    } else ms.forEach(function (m) { cols.push({ id: m, rot: rotMes(m), sub: st.dados[m].contas ? '' : 'sem contas', meses: [m] }); });
+    } else ms.forEach(function (m) { cols.push({ id: m, rot: rotMes(m), sub: st.dados[m].contas ? (st.dados[m].fontes.folha ? 'com folha do sistema' : 'sem folha do sistema') : 'sem contas', meses: [m] }); });
     if (ms.length) cols.push({ id: 'ANO', rot: 'Total ' + st.ano, sub: ms.length + ' mês(es)', meses: ms, ano: true });
     cols.forEach(function (c) {
-      const v = {}, det = {};
+      const v = {}, det = {}, ign = {};
       c.meses.forEach(function (m) {
         const x = st.dados[m];
         Object.keys(x.v).forEach(function (r) { if (+r !== 7) v[r] = (v[r] || 0) + x.v[r]; });
         Object.keys(x.det).forEach(function (r) { const a = det[r] = det[r] || {}; Object.keys(x.det[r]).forEach(function (z) { a[z] = (a[z] || 0) + x.det[r][z]; }); });
+        Object.keys(x.ign).forEach(function (r) { const a = ign[r] = ign[r] || {}; Object.keys(x.ign[r]).forEach(function (z) { a[z] = (a[z] || 0) + x.ign[r][z]; }); });
       });
       // nº de funcionários: média dos meses
       v[7] = c.meses.length ? Math.round(c.meses.reduce(function (s, m) { return s + (st.dados[m].v[7] || 0); }, 0) / c.meses.length) : 0;
-      c.v = v; c.det = det; c.d = dre(v);
+      c.v = v; c.det = det; c.ign = ign; c.d = dre(v);
     });
     return cols;
   }
@@ -11174,13 +11221,17 @@ window.FT_CONFIG = {
         '<td class="dre-av">' + avDe(chave, x) + '</td></tr>';
       if (temAbrir && aberto) {
         linhas.filter(linhaVisivel).forEach(function (r) {
-          const temDet = cols.some(function (c) { return c.det[r] && Object.keys(c.det[r]).length; });
+          const temDet = cols.some(function (c) { return (c.det[r] && Object.keys(c.det[r]).length) || (c.ign[r] && Object.keys(c.ign[r]).length); });
           h += '<tr class="dre-sub"><th class="col-rot"' + (temDet ? ' data-linha="' + r + '"' : '') + '>' + (temDet ? '<span class="dre-seta">' + (st.abertos['L' + r] ? '▾' : '▸') + '</span>' : '') + esc(L[r]) + (MANUAIS.indexOf(r) >= 0 ? ' <span class="dre-man-tag">à mão</span>' : '') + '</th>' +
             cols.map(function (c) { return tdVal(c, -(c.v[r] || 0), c.d.liq); }).join('') + '<td class="dre-av"></td></tr>';
           if (temDet && st.abertos['L' + r]) {
             const zs = {}; cols.forEach(function (c) { Object.keys(c.det[r] || {}).forEach(function (z) { zs[z] = (zs[z] || 0) + Math.abs(c.det[r][z]); }); });
             Object.keys(zs).sort(function (a, b) { return zs[b] - zs[a]; }).forEach(function (z) {
               h += '<tr class="dre-det"><th class="col-rot">' + esc(z) + '</th>' + cols.map(function (c) { const v = (c.det[r] || {})[z] || 0; return '<td class="num' + (c.id === st.mes ? ' col-mes' : '') + '">' + (v ? moeda(-v) : '') + '</td>'; }).join('') + '<td class="dre-av"></td></tr>';
+            });
+            const zi = {}; cols.forEach(function (c) { Object.keys(c.ign[r] || {}).forEach(function (z) { zi[z] = 1; }); });
+            Object.keys(zi).forEach(function (z) {
+              h += '<tr class="dre-det dre-ign"><th class="col-rot">' + esc(z) + ' <span class="dre-ign-tag">não somado: já está na folha do sistema</span></th>' + cols.map(function (c) { const v = (c.ign[r] || {})[z] || 0; return '<td class="num' + (c.id === st.mes ? ' col-mes' : '') + '">' + (v ? moeda(-v) : '') + '</td>'; }).join('') + '<td class="dre-av"></td></tr>';
             });
           }
         });
