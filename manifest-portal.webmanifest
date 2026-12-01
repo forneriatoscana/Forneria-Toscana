@@ -1,0 +1,18 @@
+{
+  "id": "./ponto.html",
+  "name": "Portal do Colaborador · Forneria Toscana",
+  "short_name": "Portal Forneria",
+  "description": "Ponto, holerites e espelhos de ponto dos colaboradores da Forneria Toscana",
+  "lang": "pt-BR",
+  "start_url": "./ponto.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#1d3a32",
+  "theme_color": "#1d3a32",
+  "icons": [
+    { "src": "icone-portal-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icone-portal-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icone-portal-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

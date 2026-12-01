@@ -5,6 +5,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#1d3a32">
 <title>Portal do Colaborador · Forneria Toscana</title>
+<link rel="manifest" href="manifest-portal.webmanifest">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-portal-32.png">
+<link rel="apple-touch-icon" href="icone-portal-180.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Portal Forneria">
 <meta name="application-name" content="Portal Forneria">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -106,6 +112,8 @@ input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px 
 #doc-senha { text-transform: none; }
 .doc-nav { display: grid; gap: 10px; }
 .doc-nav .btn-sec.destaque { background: var(--accent); color: #fff; border-color: var(--accent); }
+.btn-instalar { background: none; border: 0; color: var(--ink-2); font: inherit; font-size: 14px; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; padding: 6px; justify-self: center; }
+.app-instalado [data-instalar] { display: none !important; }
 </style>
 </head>
 <body>
@@ -127,6 +135,7 @@ input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px 
     <p class="msg-ponto" id="msg-login" role="status" hidden></p>
     <button class="btn" id="btn-entrar" type="submit">Bater ponto de entrada</button>
     <button class="btn btn-sec" id="btn-holerites" type="button">Holerites e espelho de ponto</button>
+    <button class="btn-instalar" type="button" data-instalar hidden>📲 Instalar o aplicativo no celular</button>
   </form>
 
   <!-- 1b. PRIMEIRO ACESSO = CRIAR SENHA NOVA -->
@@ -802,6 +811,49 @@ window.FT_CONFIG = {
   document.addEventListener('DOMContentLoaded', iniciar);
 })();
 
+</script>
+<script>
+/* Forneria Toscana — instalar como aplicativo (computador, tablet, Android e iPhone/iPad) */
+(function () {
+  'use strict';
+  if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+    window.addEventListener('load', function () { navigator.serviceWorker.register('./sw.js').catch(function (e) { console.warn('sw', e); }); });
+  }
+  const instalado = function () { return window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true; };
+  const ua = navigator.userAgent || '';
+  const ios = /iphone|ipad|ipod/i.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const android = /android/i.test(ua);
+  let pedido = null;
+  function botoes() { return document.querySelectorAll('[data-instalar]'); }
+  function mostrar(v) { botoes().forEach(function (b) { b.hidden = !v; }); }
+  window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); pedido = e; mostrar(!instalado()); });
+  window.addEventListener('appinstalled', function () { pedido = null; mostrar(false); });
+  function passos() {
+    if (ios) return '<ol><li>Abra este endereço no <b>Safari</b>.</li><li>Toque em <b>Compartilhar</b> (o quadrado com a seta para cima).</li><li>Escolha <b>Adicionar à Tela de Início</b> e toque em <b>Adicionar</b>.</li></ol><p>O ícone aparece na tela do iPhone/iPad e abre como aplicativo, sem a barra do navegador.</p>';
+    if (android) return '<ol><li>Abra este endereço no <b>Chrome</b>.</li><li>Toque no menu <b>⋮</b> (canto de cima, à direita).</li><li>Escolha <b>Instalar aplicativo</b> (ou <b>Adicionar à tela inicial</b>) e confirme.</li></ol>';
+    return '<ol><li>Abra este endereço no <b>Google Chrome</b> ou no <b>Microsoft Edge</b>.</li><li>Clique no ícone de <b>instalar</b> no fim da barra de endereço (um monitor com uma seta) ou no menu <b>⋮ → Instalar</b>.</li><li>Confirme em <b>Instalar</b>. O aplicativo fica no menu Iniciar / Launchpad e na área de trabalho.</li></ol>';
+  }
+  function ajuda() {
+    let d = document.getElementById('dlg-instalar');
+    if (!d) {
+      d = document.createElement('dialog'); d.id = 'dlg-instalar';
+      d.setAttribute('style', 'border:0;border-radius:14px;padding:0;width:min(460px,calc(100vw - 32px));color:#1b1f1a;background:#fff;text-transform:none');
+      d.innerHTML = '<div style="padding:22px;display:grid;gap:10px;font:15px/1.5 \'IBM Plex Sans\',system-ui,sans-serif"><h2 style="margin:0;font:700 20px/1.2 \'Bricolage Grotesque\',system-ui,sans-serif">Instalar o aplicativo</h2><div id="dlg-instalar-txt"></div>' +
+        '<button type="button" style="justify-self:end;border:0;border-radius:8px;padding:9px 16px;background:#23574a;color:#fff;font-weight:600;cursor:pointer" onclick="this.closest(\'dialog\').close()">Entendi</button></div>';
+      document.body.appendChild(d);
+    }
+    document.getElementById('dlg-instalar-txt').innerHTML = passos();
+    d.showModal();
+  }
+  document.addEventListener('click', async function (e) {
+    const b = e.target.closest('[data-instalar]'); if (!b) return;
+    e.preventDefault();
+    if (pedido) { pedido.prompt(); const r = await pedido.userChoice; if (r && r.outcome === 'accepted') { pedido = null; mostrar(false); } return; }
+    ajuda();
+  });
+  document.addEventListener('DOMContentLoaded', function () { mostrar(!instalado()); });
+  if (instalado()) document.documentElement.classList.add('app-instalado');
+})();
 </script>
 </body>
 </html>

@@ -4,6 +4,15 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Forneria Toscana · Gestão</title>
+<link rel="manifest" href="manifest-gestao.webmanifest">
+<meta name="theme-color" content="#1d3a32">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-gestao-32.png">
+<link rel="apple-touch-icon" href="icone-gestao-180.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="FT Gestão">
+<meta name="application-name" content="FT Gestão">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap">
@@ -374,6 +383,8 @@ dialog::backdrop { background: rgb(10 14 10 / .45); }
 .login-logo img { width: 240px; max-width: 100%; height: auto; }
 .login-logo .logo-claro { display: none; }
 .login-sub { text-align: center; }
+.login-instalar { justify-self: center; font-size: 13.5px; }
+.app-instalado [data-instalar] { display: none !important; }
 @media (prefers-color-scheme: dark) { .login-logo .logo-escuro { display: none; } .login-logo .logo-claro { display: block; } }
 .login-sub { margin: -8px 0 4px; color: var(--ink-3); }
 .login-cartao label { display: grid; gap: 4px; font-size: 13px; font-weight: 600; color: var(--ink-2); }
@@ -1117,6 +1128,7 @@ body.so-dre .menu-pe::before { content: "Acesso somente à DRE"; font-weight: 60
     <button class="btn" type="submit">Entrar</button>
     <p id="login-msg" role="status"></p>
     <a class="link-func" href="ponto.html">Sou funcionário: bater ponto →</a>
+      <button type="button" class="link login-instalar" data-instalar hidden>📲 Instalar o aplicativo neste aparelho</button>
   </form>
 </section>
 
@@ -1191,6 +1203,7 @@ body.so-dre .menu-pe::before { content: "Acesso somente à DRE"; font-weight: 60
     </nav>
     <div class="menu-pe">
       <span id="usuario"></span>
+      <button class="btn btn-sec btn-p" type="button" data-instalar hidden>Instalar aplicativo</button>
       <button class="btn btn-sec btn-p" id="btn-sair" type="button">Sair</button>
     </div>
   </aside>
@@ -11641,6 +11654,49 @@ window.FT_CONFIG = {
   document.addEventListener('DOMContentLoaded', iniciar);
 })();
 
+</script>
+<script>
+/* Forneria Toscana — instalar como aplicativo (computador, tablet, Android e iPhone/iPad) */
+(function () {
+  'use strict';
+  if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+    window.addEventListener('load', function () { navigator.serviceWorker.register('./sw.js').catch(function (e) { console.warn('sw', e); }); });
+  }
+  const instalado = function () { return window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true; };
+  const ua = navigator.userAgent || '';
+  const ios = /iphone|ipad|ipod/i.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const android = /android/i.test(ua);
+  let pedido = null;
+  function botoes() { return document.querySelectorAll('[data-instalar]'); }
+  function mostrar(v) { botoes().forEach(function (b) { b.hidden = !v; }); }
+  window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); pedido = e; mostrar(!instalado()); });
+  window.addEventListener('appinstalled', function () { pedido = null; mostrar(false); });
+  function passos() {
+    if (ios) return '<ol><li>Abra este endereço no <b>Safari</b>.</li><li>Toque em <b>Compartilhar</b> (o quadrado com a seta para cima).</li><li>Escolha <b>Adicionar à Tela de Início</b> e toque em <b>Adicionar</b>.</li></ol><p>O ícone aparece na tela do iPhone/iPad e abre como aplicativo, sem a barra do navegador.</p>';
+    if (android) return '<ol><li>Abra este endereço no <b>Chrome</b>.</li><li>Toque no menu <b>⋮</b> (canto de cima, à direita).</li><li>Escolha <b>Instalar aplicativo</b> (ou <b>Adicionar à tela inicial</b>) e confirme.</li></ol>';
+    return '<ol><li>Abra este endereço no <b>Google Chrome</b> ou no <b>Microsoft Edge</b>.</li><li>Clique no ícone de <b>instalar</b> no fim da barra de endereço (um monitor com uma seta) ou no menu <b>⋮ → Instalar</b>.</li><li>Confirme em <b>Instalar</b>. O aplicativo fica no menu Iniciar / Launchpad e na área de trabalho.</li></ol>';
+  }
+  function ajuda() {
+    let d = document.getElementById('dlg-instalar');
+    if (!d) {
+      d = document.createElement('dialog'); d.id = 'dlg-instalar';
+      d.setAttribute('style', 'border:0;border-radius:14px;padding:0;width:min(460px,calc(100vw - 32px));color:#1b1f1a;background:#fff;text-transform:none');
+      d.innerHTML = '<div style="padding:22px;display:grid;gap:10px;font:15px/1.5 \'IBM Plex Sans\',system-ui,sans-serif"><h2 style="margin:0;font:700 20px/1.2 \'Bricolage Grotesque\',system-ui,sans-serif">Instalar o aplicativo</h2><div id="dlg-instalar-txt"></div>' +
+        '<button type="button" style="justify-self:end;border:0;border-radius:8px;padding:9px 16px;background:#23574a;color:#fff;font-weight:600;cursor:pointer" onclick="this.closest(\'dialog\').close()">Entendi</button></div>';
+      document.body.appendChild(d);
+    }
+    document.getElementById('dlg-instalar-txt').innerHTML = passos();
+    d.showModal();
+  }
+  document.addEventListener('click', async function (e) {
+    const b = e.target.closest('[data-instalar]'); if (!b) return;
+    e.preventDefault();
+    if (pedido) { pedido.prompt(); const r = await pedido.userChoice; if (r && r.outcome === 'accepted') { pedido = null; mostrar(false); } return; }
+    ajuda();
+  });
+  document.addEventListener('DOMContentLoaded', function () { mostrar(!instalado()); });
+  if (instalado()) document.documentElement.classList.add('app-instalado');
+})();
 </script>
 </body>
 </html>
