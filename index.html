@@ -5922,7 +5922,9 @@ window.FT_CONFIG = {
     st.fixos = r;
   }
   async function garantirSetores() {
-    const faltam = Object.keys(st.fixos || {}).filter(function (s) { return FT.SETORES.indexOf(s) < 0; });
+    // os setores da equipe fixa do pedido (ADMINISTRATIVO, ZELADORIA...) sempre aparecem na escala, mesmo sem ninguém fixo
+    const quer = FIXOS_PADRAO.map(function (x) { return x[0]; }).concat(Object.keys(st.fixos || {}));
+    const faltam = quer.filter(function (s, i) { return quer.indexOf(s) === i && !FT.SETORES.some(function (x) { return FT.semAcento(x) === FT.semAcento(s); }); });
     if (!faltam.length) return;
     try { await FT.salvarSetores(FT.SETORES.concat(faltam)); } catch (e) { FT.SETORES = FT.SETORES.concat(faltam); }
   }
@@ -6080,6 +6082,7 @@ window.FT_CONFIG = {
         Object.keys(st.padrao).forEach(function (k) { FT.SETORES.forEach(function (s) { if (st.padrao[k].vagas[s] == null) st.padrao[k].vagas[s] = 0; }); });
       } catch (e) { FT.aviso('Não consegui carregar o cadastro: ' + FT.textoErro(e), true); return; }
       await irPara(st.semana || FT.segunda(FT.hoje()));
+      if ((st.fixosAvisos || []).length) mostrarMsg('Equipe fixa: não achei no cadastro de funcionários ativos <b>' + st.fixosAvisos.map(esc).join(', ') + '</b>. Cadastre em <a href="#funcionarios">Funcionários</a> ou escolha a pessoa certa em "Equipe fixa".');
     },
     sair: function () { if (!st.salvo) salvarAgora(); }
   };
