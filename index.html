@@ -941,7 +941,7 @@ table.lista.vp-dias .num { min-width: 64px; }
 .matriz.dre tr.dre-ign th .dre-ign-tag { text-decoration: none; }
 
 /* ---------- acesso só à DRE (consultoria) ---------- */
-body.so-dre .menu nav, body.so-dre #dre-manual, body.so-dre #dre-taxas { display: none !important; }
+body.so-dre .menu nav, body.so-dre #dre-manual, body.so-dre #dre-taxas, body.so-dre #dre-comp { display: none !important; }
 body.so-dre .menu-pe::before { content: "Acesso somente à DRE"; font-weight: 600; color: var(--menu-ink); }
 
 /* ---------- fila de espera ---------- */
@@ -3231,6 +3231,17 @@ window.FT_CONFIG = {
         salvarConfig: async function (c) { return ok(sb.from('ponto_config').upsert({ id: 1, lat: c.lat, lng: c.lng, raio_m: c.raio_m, precisao_max_m: c.precisao_max_m, atualizado_em: new Date().toISOString() })); }
       },
       fluxo: {
+        // contas pela data de competência (ocorrência), com o vencimento junto (para a DRE)
+        competencia: async function (de, ate) {
+          const r = [];
+          for (let i = 0; ; i += 1000) {
+            const d = await ok(sb.from('vw_fluxo_competencia').select('data,vencimento,tipo,grupo,operacao,conta,total').gte('data', de).lte('data', ate).order('data').range(i, i + 999));
+            r.push.apply(r, d); if (d.length < 1000) break;
+          }
+          const man = await ok(sb.from('fluxo_manuais').select('*').gte('data', de).lte('data', ate));
+          man.forEach(function (m) { r.push({ data: m.data, vencimento: m.data, tipo: m.tipo, grupo: m.grupo, operacao: m.operacao, conta: 'MANUAL', total: m.valor }); });
+          return r;
+        },
         // linhas resumidas por dia (view) + lançamentos manuais, de "de" até "ate"
         carregar: async function (de, ate) {
           const resumo = [];
@@ -3482,6 +3493,16 @@ window.FT_CONFIG = {
         salvarConfig: function (c) { db.pontoConfig = Object.assign({}, db.pontoConfig, c); return espera(null); }
       },
       fluxo: {
+        competencia: function (de, ate) {
+          const g = {};
+          db.fluxoLanc.forEach(function (x) {
+            const dt = x.data_ocorrencia || x.data_vencimento; if (dt < de || dt > ate) return;
+            const k = [dt, x.data_vencimento, x.tipo, x.grupo, x.operacao, x.conta].join('|'); g[k] = (g[k] || 0) + x.valor;
+          });
+          const r = Object.keys(g).map(function (k) { const p = k.split('|'); return { data: p[0], vencimento: p[1], tipo: p[2], grupo: p[3], operacao: p[4], conta: p[5], total: g[k] }; });
+          db.fluxoMan.filter(function (m) { return m.data >= de && m.data <= ate; }).forEach(function (m) { r.push({ data: m.data, vencimento: m.data, tipo: m.tipo, grupo: m.grupo, operacao: m.operacao, conta: 'MANUAL', total: m.valor }); });
+          return espera(r);
+        },
         carregar: function (de, ate) {
           const g = {};
           db.fluxoLanc.filter(function (x) { return x.data_vencimento >= de && x.data_vencimento <= ate; }).forEach(function (x) {
@@ -10820,7 +10841,7 @@ window.FT_CONFIG = {
 /* Forneria Toscana — Financeiro › DRE (modelo "DRE Simplificado" · aba Dados financeiros)
  * Cada linha da aba "Dados financeiros" é preenchida com os dados do sistema:
  *  - Faturamento: vendas do Sischef (relatório de pedidos), já com descontos, taxa de serviço e entrega.
- *  - Despesas: relatório de contas a pagar e receber, pela data de vencimento (inclui CAIXA DINHEIRO).
+ *  - Despesas: relatório de contas a pagar e receber, pela data de competência (inclui CAIXA DINHEIRO).
  *  - 10%, entregas e diárias: tela Pagamento 10% (se a semana foi lançada lá); senão, a conta "10%" do financeiro.
  *  - O que o sistema não tem (cortesias, nº de funcionários, condomínio…) pode ser lançado à mão por mês.
  * A DRE segue as fórmulas da aba "DRE Simplificada". */
@@ -11015,7 +11036,7 @@ window.FT_CONFIG = {
       return false;
     }
     st.fluxo.forEach(function (r) {
-      const x = meses[String(r.data).slice(0, 7)]; if (!x || r.tipo === 'receber') return;
+      const x = meses[r.comp || String(r.data).slice(0, 7)]; if (!x || r.tipo === 'receber') return;
       const v = -(+r.total || 0); if (!v) return;
       const lin = linhaConta(r.grupo, r.operacao); if (lin == null) return;
       x.contas++;
@@ -11104,7 +11125,7 @@ window.FT_CONFIG = {
   function montar() {
     $('#tela-dre').innerHTML =
       '<div class="cab-tela"><div><h1>DRE Simplificado</h1><p>No modelo da planilha "DRE Simplificado": cada linha da aba Dados financeiros vem das vendas do Sischef, das contas a pagar e da tela Pagamento 10%. O que o sistema não tem você lança à mão.</p></div>' +
-      '<div class="acoes-linha"><button type="button" class="btn btn-sec" id="dre-taxas">Taxas da maquininha</button><button type="button" class="btn btn-sec" id="dre-manual">Lançar valores à mão</button><button type="button" class="btn btn-sec" id="dre-excel">Baixar Excel</button><button type="button" class="btn" id="dre-pdf">Baixar PDF</button></div></div>' +
+      '<div class="acoes-linha"><button type="button" class="btn btn-sec" id="dre-comp">Competência</button><button type="button" class="btn btn-sec" id="dre-taxas">Taxas da maquininha</button><button type="button" class="btn btn-sec" id="dre-manual">Lançar valores à mão</button><button type="button" class="btn btn-sec" id="dre-excel">Baixar Excel</button><button type="button" class="btn" id="dre-pdf">Baixar PDF</button></div></div>' +
       '<div class="barra"><div class="nav-semana"><button type="button" class="btn-icone" id="dre-ant" aria-label="Ano anterior">‹</button><div class="nav-semana-t"><span>Ano</span><b id="dre-ano"></b></div><button type="button" class="btn-icone" id="dre-prox" aria-label="Próximo ano">›</button></div>' +
       '<div class="segmentado" role="group" aria-label="Colunas" id="dre-visao"><button type="button" data-v="mes" aria-pressed="true">Mensal</button><button type="button" data-v="tri" aria-pressed="false">Trimestral</button></div>' +
       '<label class="switch"><input type="checkbox" id="dre-zeradas"> Mostrar linhas zeradas</label>' +
@@ -11118,11 +11139,18 @@ window.FT_CONFIG = {
       '<li><b>Folha dos fixos</b>: quando o mês tem a folha lançada em Folha de pagamento, salário fixo, por fora, comissão, cesta, vale-transporte e vale-refeição vêm de lá (pelo mês de referência). As contas de salário, vale e benefícios do financeiro desse mês não somam de novo (aparecem riscadas no detalhe). FGTS, INSS, férias, rescisão, horas extras e demais custos continuam vindo do financeiro.</li>' +
       '<li><b>13º salário</b>: o líquido de cada colaborador na aba 13º da Folha de pagamento, no mês em que foi marcado como pago. Nesse mês a conta de 13º do financeiro não soma de novo.</li>' +
       '<li><b>Taxa de serviço repassada, entregas e diárias</b>: da tela Pagamento 10%. Se o mês não tiver semanas lançadas lá, usa a conta "10%" do financeiro.</li>' +
-      '<li><b>Despesas</b>: relatório de contas a pagar, pela data de vencimento, inclusive CAIXA DINHEIRO. CMV = compras de mercadoria, bebidas e hortifruti do mês.</li>' +
+      '<li><b>Despesas</b>: relatório de contas a pagar, pela <b>data de competência</b> (ocorrência), inclusive CAIXA DINHEIRO e compras no cartão (no dia da compra). FGTS, INSS, DAS e salário do dia 5 entram no mês anterior ao vencimento (botão "Competência"). CMV = compras de mercadoria, bebidas e hortifruti do mês.</li>' +
       '<li><b>Taxas das operadoras de cartão</b>: a operadora desconta antes de depositar, então não vem das contas a pagar. O sistema calcula pelas vendas no crédito e no débito do Sischef × as taxas informadas em "Taxas da maquininha". Se o mês tiver a conta Bancário · Taxas cartão lançada, vale o financeiro.</li>' +
       '<li><b>Fora</b>: acertos de saldo e de estoque, sangria, fechamento de caixa, empréstimo a funcionário e "descontos concedidos" do banco (o desconto já sai do faturamento).</li>' +
       '<li><b>Nº de funcionários</b>: os ativos no cadastro hoje. Para um mês passado, lance o número certo à mão.</li>' +
       '<li>Clique em uma linha para ver as contas que formam o valor. É uma visão de gestão; a DRE oficial continua com a contabilidade.</li></ul></div>' +
+      '<dialog id="dlg-dre-comp" aria-labelledby="h-dre-comp"><form class="dlg form" id="dre-comp-form" novalidate><h2 id="h-dre-comp">DRE por competência</h2>' +
+      '<p>Cada conta entra no mês da <b>data de competência (ocorrência)</b> do relatório de contas a pagar. Compras no cartão entram no dia da compra, e não no vencimento da fatura.</p>' +
+      '<p>Algumas contas são pagas no mês seguinte ao que se referem, e no Sischef a ocorrência fica igual ao vencimento. As operações abaixo entram no <b>mês anterior ao vencimento</b> (uma por linha):</p>' +
+      '<label for="dre-comp-txt">Operações pagas no mês seguinte<textarea id="dre-comp-txt" rows="6"></textarea></label>' +
+      '<p class="dica">Ex.: o FGTS que vence em 20/10 é da folha de setembro e entra em setembro. Parcelamentos não mudam de mês.</p>' +
+      '<p class="erro-form" id="dre-comp-erro" role="alert"></p>' +
+      '<div class="dlg-acoes"><span class="espaco"></span><button type="button" class="btn btn-sec" id="dre-comp-cancelar">Cancelar</button><button type="submit" class="btn">Salvar</button></div></form></dialog>' +
       '<dialog id="dlg-dre-tx" aria-labelledby="h-dre-tx"><form class="dlg form" id="dre-tx-form" novalidate><h2 id="h-dre-tx">Taxas das operadoras de cartão</h2>' +
       '<p>A operadora desconta a taxa antes de depositar, por isso ela não aparece nas contas a pagar. O sistema calcula: vendas de cada forma de pagamento no Sischef × a taxa. Use a taxa média do seu contrato (com antecipação, se tiver).</p>' +
       '<div class="dre-man-grade">' + ['credito', 'debito', 'voucher', 'pix'].map(function (tp) { return '<label for="dre-tx-' + tp + '">Taxa no ' + NOME_TIPO[tp] + ' (%)<input id="dre-tx-' + tp + '" inputmode="decimal" placeholder="0,00"></label>'; }).join('') + '</div>' +
@@ -11153,6 +11181,9 @@ window.FT_CONFIG = {
     });
     $('#dre-manual').addEventListener('click', abrirManual);
     $('#dre-taxas').addEventListener('click', abrirTaxas);
+    $('#dre-comp').addEventListener('click', abrirComp);
+    $('#dre-comp-cancelar').addEventListener('click', function () { $('#dlg-dre-comp').close(); });
+    $('#dre-comp-form').addEventListener('submit', salvarComp);
     $('#dre-tx-cancelar').addEventListener('click', function () { $('#dlg-dre-tx').close(); });
     $('#dre-tx-form').addEventListener('submit', salvarTaxas);
     $('#dre-msg').addEventListener('click', function (e) { if (e.target.closest('[data-taxas]')) abrirTaxas(); });
@@ -11170,18 +11201,24 @@ window.FT_CONFIG = {
       if (FT.store.preparar) { await FT.store.preparar(ano); st.ind = null; } // acesso só à DRE: um ano por vez
       const r = await Promise.all([
         st.ind ? Promise.resolve(st.ind) : FT.store.indicadores.carregar(),
-        FT.store.fluxo.carregar(ano + '-01-01', ano + '-12-31'),
+        FT.store.fluxo.competencia ? FT.store.fluxo.competencia(ano + '-01-01', (ano + 1) + '-01-31').catch(function (e) { st.erroComp = FT.textoErro(e); return null; }) : Promise.resolve(null),
         FT.store.funcionarios.listar(),
         FT.store.config.ler('dre_manuais'),
         FT.store.config.ler('taxas_cartao'),
         FT.store.vendasFormas(ano).catch(function (e) { st.erroFormas = FT.textoErro(e); return []; }),
-        FT.store.config.ler('decimo_' + ano).catch(function () { return null; })
+        FT.store.config.ler('decimo_' + ano).catch(function () { return null; }),
+        FT.store.config.ler('dre_competencia').catch(function () { return null; })
       ]);
+      let contas = r[1];
+      if (!contas) { // sem a view de competência (atualização 21 não rodada): usa o vencimento
+        contas = ((await FT.store.fluxo.carregar(ano + '-01-01', ano + '-12-31')).resumo || []).map(function (x) { return Object.assign({ vencimento: x.data }, x); });
+      } else st.erroComp = null;
       st.ind = r[0];
       const doAno = function (x) { return String(x.data).slice(0, 4) === String(ano); };
       st.vendas = (st.ind.vendasDia || []).filter(doAno);
       st.maoObra = (st.ind.maoObraDia || []).filter(doAno);
-      st.fluxo = (r[1].resumo || []).filter(doAno);
+      st.regrasComp = (r[7] && r[7].mesAnterior) || REGRAS_COMP_PADRAO;
+      st.fluxo = contas.map(function (x) { x.comp = mesCompetencia(x); return x; }).filter(function (x) { return x.comp.slice(0, 4) === String(ano); });
       st.nFunc = (r[2] || []).filter(function (f) { return f.ativo !== false; }).length;
       st.manuais = r[3] || {};
       st.taxas = Object.assign({}, TAXAS_PADRAO, r[4] || {});
@@ -11240,6 +11277,7 @@ window.FT_CONFIG = {
       if (Math.abs(tela - x.dezFin) > Math.max(50, x.dezFin * 0.1)) av.push('<b>' + rotMes(m) + '</b>: a tela Pagamento 10% soma ' + moeda(tela) + ' e a conta "10%" do financeiro ' + moeda(x.dezFin) + '. A DRE usa a tela Pagamento 10%: confira se todas as semanas do mês foram lançadas lá.');
     });
     const semTaxa = ms.filter(function (m) { return !d[m].v[20]; });
+    if (st.erroComp) av.push('A DRE está usando a data de <b>vencimento</b>. Para usar a competência, rode no Supabase o arquivo <b>supabase-atualizacao-21-dre-competencia.sql</b>.');
     if (st.erroFormas) av.push('Para calcular as taxas de cartão, rode no Supabase o arquivo <b>supabase-atualizacao-19-formas-pagamento.sql</b>.');
     else if (semTaxa.length && !['credito', 'debito'].some(function (tp) { return +st.taxas[tp]; })) av.push('A linha <b>Taxas das operadoras de cartão</b> está zerada. <button type="button" class="link" data-taxas>Informe as taxas da maquininha</button> para o sistema calcular pelas vendas no crédito e no débito.');
     const semFormas = ms.filter(function (m) { return d[m].semForma > d[m].vendas * 0.5; });
@@ -11336,6 +11374,31 @@ window.FT_CONFIG = {
     if (chave === 'liq') return '100,0%';
     if (chave === 'naoOp') return pct(z.naoOp, z.liq);
     return pct(z[chave], z.liq);
+  }
+
+  /* ---------- competência ----------
+   * Cada conta entra no mês da data de competência (ocorrência) do relatório de contas a pagar.
+   * As operações da lista "pagas no mês seguinte" (FGTS, INSS, DAS, salário do dia 5...) entram no mês anterior ao vencimento. */
+  const REGRAS_COMP_PADRAO = ['SALARIOS DIA 05', 'FGTS', 'INSS', 'DAS'];
+  function mesAnterior(m) { const p = m.split('-').map(Number); const d = new Date(p[0], p[1] - 2, 1, 12); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0'); }
+  function pagaMesSeguinte(op) {
+    const o = ' ' + k(op).replace(/[^A-Z0-9 ]/g, ' ') + ' ';
+    if (/PARCELAMENTO/.test(o)) return false;
+    return (st.regrasComp || []).some(function (rg) { const t = k(rg).replace(/[^A-Z0-9 ]/g, ' ').trim(); return t && o.indexOf(' ' + t + ' ') >= 0; });
+  }
+  function mesCompetencia(x) {
+    if (x.tipo !== 'receber' && pagaMesSeguinte(x.operacao)) return mesAnterior(String(x.vencimento || x.data).slice(0, 7));
+    return String(x.data).slice(0, 7);
+  }
+  function abrirComp() {
+    $('#dre-comp-txt').value = (st.regrasComp || REGRAS_COMP_PADRAO).join('\n');
+    $('#dre-comp-erro').textContent = ''; $('#dlg-dre-comp').showModal();
+  }
+  async function salvarComp(e) {
+    e.preventDefault();
+    const l = $('#dre-comp-txt').value.split(/\n+/).map(function (x) { return FT.mai(x); }).filter(Boolean);
+    try { await FT.store.config.salvar('dre_competencia', { mesAnterior: l }); st.regrasComp = l; $('#dlg-dre-comp').close(); FT.aviso('Regras de competência salvas.'); ir(st.ano); }
+    catch (x) { $('#dre-comp-erro').textContent = 'Não consegui salvar: ' + FT.textoErro(x); }
   }
 
   /* ---------- taxas ---------- */
@@ -11516,7 +11579,7 @@ window.FT_CONFIG = {
       const bytes = await FT.gerarPDF({ titulo: 'DRE SIMPLIFICADO ' + st.ano, subtitulo: 'Forneria Toscana · CNPJ 09.385.499/0001-77', paisagem: true,
         blocos: [{ colunas: colunasPdf, linhas: linhas, destaques: dest },
           { titulo: 'Indicadores', colunas: colunasPdf.map(function (c, i) { return i ? c : { t: 'INDICADOR', w: c.w }; }), linhas: ind.map(function (i) { return [i[0]].concat(cols.map(function (c) { return i[1](c.d) || '-'; })); }) }],
-        rodape: ['FATURAMENTO: VENDAS DO SISCHEF SEM DESCONTOS. DESPESAS: CONTAS A PAGAR PELA DATA DE VENCIMENTO. PERCENTUAIS SOBRE O FATURAMENTO LÍQUIDO.', 'VISÃO GERENCIAL NO MODELO DRE SIMPLIFICADO.'] });
+        rodape: ['FATURAMENTO: VENDAS DO SISCHEF SEM DESCONTOS. DESPESAS: CONTAS A PAGAR PELA DATA DE COMPETÊNCIA. PERCENTUAIS SOBRE O FATURAMENTO LÍQUIDO.', 'VISÃO GERENCIAL NO MODELO DRE SIMPLIFICADO.'] });
       FT.baixarArquivo(bytes, 'dre_simplificado_' + st.ano + '.pdf');
     } catch (e) { FT.aviso('Não consegui gerar o PDF: ' + FT.textoErro(e), true); }
     finally { b.disabled = false; }
@@ -11550,7 +11613,13 @@ window.FT_CONFIG = {
     return {
       preparar: preparar,
       indicadores: { carregar: async function () { return { vendasDia: atual.vendasDia || [], pedidosDia: [], maoObraDia: atual.maoObraDia || [], folhas: atual.folhas || {} }; } },
-      fluxo: { carregar: async function () { return { resumo: (atual.fluxo || []).concat(atual.manuais || []), dias: {} }; } },
+      fluxo: {
+        carregar: async function () { return { resumo: (atual.fluxo || []).concat(atual.manuais || []), dias: {} }; },
+        competencia: async function () {
+          const base = atual.fluxoComp || (atual.fluxo || []).map(function (r) { return Object.assign({ vencimento: r.data }, r); }); // sem a atualização 21: usa o vencimento
+          return base.concat((atual.manuais || []).map(function (m) { return Object.assign({ vencimento: m.data }, m); }));
+        }
+      },
       funcionarios: { listar: async function () { const n = +atual.funcionarios || 0; const l = []; for (let i = 0; i < n; i++) l.push({ id: 'F' + i, nome: '', ativo: true }); return l; } },
       config: {
         ler: async function (k) {
