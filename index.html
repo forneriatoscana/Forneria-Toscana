@@ -5620,6 +5620,9 @@ window.FT_CONFIG = {
       '<div id="es-fer" class="es-fer" hidden></div>' +
       '<div class="rolagem"><table class="es" id="es-tabela"></table></div>' +
       '<h2 class="h2-sec">Dias por pessoa nesta semana</h2><div class="es-pessoas" id="es-pessoas"></div>' +
+      '<h2 class="h2-sec">Mão de obra em diárias</h2><div class="painel es-mo"><div class="es-envio-cab"><p id="es-mo-per"></p>' +
+      '<div class="segmentado" role="group" aria-label="Período da mão de obra" id="es-mo-modo"><button type="button" data-modo="semana" aria-pressed="true">Semana</button><button type="button" data-modo="mes" aria-pressed="false">Mês</button></div></div>' +
+      '<div class="kpis kpis-4" id="es-mo-kpis"></div><div class="rolagem"><table class="lista es-mo-tab" id="es-mo"></table></div><p class="dica" id="es-mo-obs"></p></div>' +
       '<h2 class="h2-sec">Enviar a escala no WhatsApp</h2><div class="painel es-envio"><div class="es-envio-cab"><p>Cada um recebe só os próprios dias. Na primeira vez o sistema pede o celular e guarda no cadastro; depois é só clicar em <b>Enviar</b>.</p>' +
       '<div class="acoes-linha"><div class="segmentado" role="group" aria-label="Período do envio" id="es-env-modo"><button type="button" data-modo="semana" aria-pressed="true">Escala da semana</button><button type="button" data-modo="mes" aria-pressed="false">Escala do mês</button></div>' +
       '<label class="check"><input type="checkbox" id="es-env-todos"> Mostrar também fixos e motoboys</label>' +
@@ -5639,13 +5642,15 @@ window.FT_CONFIG = {
     $('#es-fer').addEventListener('click', function (e) { const b = e.target.closest('[data-ir]'); if (b) irPara(FT.segunda(b.dataset.ir)); });
     $('#es-estado').addEventListener('click', function () { if (st.erro) salvarAgora(); });
     $('#es-env-todos').addEventListener('change', function (e) { st.envTodos = e.target.checked; desenharEnvio(); });
-    $('#es-env-modo').addEventListener('click', async function (e) {
+    const trocarModo = async function (e) {
       const b = e.target.closest('[data-modo]'); if (!b) return;
       st.envModo = b.dataset.modo;
-      this.querySelectorAll('button').forEach(function (x) { x.setAttribute('aria-pressed', String(x === b)); });
+      document.querySelectorAll('#es-env-modo button, #es-mo-modo button').forEach(function (x) { x.setAttribute('aria-pressed', String(x.dataset.modo === st.envModo)); });
       if (st.envModo === 'mes') await carregarEnviosMes();
       desenharEnvio();
-    });
+    };
+    $('#es-env-modo').addEventListener('click', trocarModo);
+    $('#es-mo-modo').addEventListener('click', trocarModo);
     $('#es-env-copiar').addEventListener('click', function (e) {
       FT.copiar(st.envModo === 'mes' ? textoEscalaMes() : C.textoEscala(st.semana, st.escala, st.funcs), e.currentTarget);
     });
@@ -5897,8 +5902,52 @@ window.FT_CONFIG = {
     try { st.enviosMes = (await FT.store.config.ler('escala_envios_' + st.mes)) || {}; } catch (e) { st.enviosMes = {}; }
     st.enviosMesDe = st.mes;
   }
+  // mão de obra só com diárias: dias escalados × diária do cadastro, na semana ou no mês
+  function desenharMO() {
+    const el = $('#es-mo'); if (!el || !st.escala) return;
+    const mes = st.envModo === 'mes';
+    const dias = mes ? diasDoMes() : FT.diasDaSemana(st.semana);
+    const porId = {}, porSemana = {};
+    dias.forEach(function (d) {
+      const e = mes ? escalaDoDia(d) : st.escala, dia = e && e.dias[d];
+      if (!dia || !dia.aberto) return;
+      const vistos = {};
+      FT.SETORES.forEach(function (s) { (dia.alocados[s] || []).slice(0, +dia.vagas[s] || 0).forEach(function (id) { if (id) vistos[id] = 1; }); });
+      Object.keys(vistos).forEach(function (id) {
+        const f = st.funcs.find(function (x) { return String(x.id) === String(id); }); if (!f) return;
+        const p = porId[id] = porId[id] || { f: f, dias: 0, total: 0 };
+        p.dias++; p.total = FT.r2(p.total + (+f.diaria || 0));
+        const sem = FT.segunda(d); porSemana[sem] = FT.r2((porSemana[sem] || 0) + (+f.diaria || 0));
+      });
+    });
+    const todos = Object.values(porId);
+    const com = todos.filter(function (p) { return +p.f.diaria > 0; }).sort(function (a, b) { return b.total - a.total || a.f.nome.localeCompare(b.f.nome, 'pt-BR'); });
+    const semDiaria = todos.filter(function (p) { return !(+p.f.diaria > 0) && p.f.tipo !== 'fixo'; });
+    const soma = function (l) { return FT.r2(l.reduce(function (t, p) { return t + p.total; }, 0)); };
+    const tot = soma(com), moto = soma(com.filter(function (p) { return p.f.tipo === 'motoboy'; })), free = soma(com.filter(function (p) { return p.f.tipo === 'freelancer'; }));
+    const outros = FT.r2(tot - moto - free), diasPessoa = com.reduce(function (t, p) { return t + p.dias; }, 0);
+    const faltam = mes ? semanasSemEscala() : [];
+    $('#es-mo-per').innerHTML = (mes ? 'Diárias de <b>' + esc(nomeMesEnvio()) + '</b> pela escala montada (mês do calendário).' : 'Diárias da semana <b>' + esc(FT.rotuloSemana(st.semana)) + '</b> pela escala.') +
+      (faltam.length ? ' <span class="chip-parcial">sem escala montada: ' + faltam.map(function (s) { return FT.ddmm(s) + ' a ' + FT.ddmm(FT.somaDias(s, 6)); }).join(' · ') + '</span>' : '');
+    $('#es-mo-kpis').innerHTML = [
+      ['Total em diárias', FT.moeda(tot), diasPessoa + ' diárias · ' + com.length + (com.length === 1 ? ' pessoa' : ' pessoas'), true],
+      ['Freelancers', FT.moeda(free), com.filter(function (p) { return p.f.tipo === 'freelancer'; }).length + ' pessoa(s)'],
+      ['Motoboys', FT.moeda(moto), 'só a diária, sem as taxas de entrega'],
+      ['Outros com diária', FT.moeda(outros), 'fixos com diária cadastrada']
+    ].map(function (k) { return '<article class="kpi' + (k[3] ? ' kpi-destaque' : '') + '"><h3>' + esc(k[0]) + '</h3><p class="kpi-v">' + k[1] + '</p><p class="kpi-s">' + esc(k[2]) + '</p></article>'; }).join('');
+    el.innerHTML = '<thead><tr><th>Funcionário</th><th>Tipo</th><th class="num">Dias</th><th class="num">Diária</th><th class="num">Total</th></tr></thead><tbody>' +
+      (com.length ? com.map(function (p) { return '<tr><td><b>' + esc(p.f.nome) + '</b></td><td>' + esc(FT.nomeTipo(p.f.tipo || '')) + '</td><td class="num">' + p.dias + '</td><td class="num">' + FT.moeda(+p.f.diaria) + '</td><td class="num"><b>' + FT.moeda(p.total) + '</b></td></tr>'; }).join('')
+        : '<tr><td colspan="5" class="vazio-lista">Ninguém com diária escalado neste período.</td></tr>') +
+      '</tbody>' + (com.length ? '<tfoot><tr><th>Total</th><td></td><td class="num">' + diasPessoa + '</td><td></td><td class="num">' + FT.moeda(tot) + '</td></tr></tfoot>' : '');
+    const obs = [];
+    if (mes) { const ss = Object.keys(porSemana).sort(); if (ss.length > 1) obs.push('Por semana: ' + ss.map(function (s) { return FT.ddmm(s) + ' a ' + FT.ddmm(FT.somaDias(s, 6)) + ' ' + FT.moeda(porSemana[s]); }).join(' · ') + ' (só os dias do mês).'); }
+    if (semDiaria.length) obs.push('Sem diária no cadastro (não entram na conta): ' + semDiaria.map(function (p) { return p.f.nome; }).join(', ') + '. Cadastre a diária em Funcionários.');
+    obs.push('Não inclui o rateio do 10%, as taxas de entrega, a caixinha nem os salários dos fixos.');
+    $('#es-mo-obs').innerHTML = obs.map(esc).join('<br>');
+  }
   function desenharEnvio() {
     const el = $('#es-envio'); if (!el || !st.escala) return;
+    desenharMO();
     const mes = st.envModo === 'mes';
     const per = $('#es-env-periodo');
     if (per) {
