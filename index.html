@@ -1010,6 +1010,7 @@ body.so-dre .menu-pe::before { content: "Acesso somente à DRE"; font-weight: 60
 .es-envio-cab { display: flex; flex-wrap: wrap; gap: 10px 20px; justify-content: space-between; align-items: center; }
 .es-envio-cab p { margin: 0; font-size: 13px; color: var(--ink-2); max-width: 720px; }
 .es-env-tab td small { display: block; color: var(--ink-3); font-size: 11.5px; }
+.es-env-periodo { margin: 8px 0; font-size: 13px; color: var(--ink-2); display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 .es-env-dia { display: inline-block; background: var(--surface-2); border-radius: 6px; padding: 2px 7px; margin: 2px 2px 2px 0; font-size: 12px; white-space: nowrap; }
 .fixos-lista { display: grid; gap: 10px; margin: 8px 0 12px; }
 .fixos-setor { display: grid; grid-template-columns: 160px 1fr; gap: 10px; align-items: start; }
@@ -5620,7 +5621,10 @@ window.FT_CONFIG = {
       '<div class="rolagem"><table class="es" id="es-tabela"></table></div>' +
       '<h2 class="h2-sec">Dias por pessoa nesta semana</h2><div class="es-pessoas" id="es-pessoas"></div>' +
       '<h2 class="h2-sec">Enviar a escala no WhatsApp</h2><div class="painel es-envio"><div class="es-envio-cab"><p>Cada um recebe só os próprios dias. Na primeira vez o sistema pede o celular e guarda no cadastro; depois é só clicar em <b>Enviar</b>.</p>' +
-      '<label class="check"><input type="checkbox" id="es-env-todos"> Mostrar também fixos e motoboys</label></div><div class="rolagem"><table class="lista es-env-tab" id="es-envio"></table></div></div>';
+      '<div class="acoes-linha"><div class="segmentado" role="group" aria-label="Período do envio" id="es-env-modo"><button type="button" data-modo="semana" aria-pressed="true">Escala da semana</button><button type="button" data-modo="mes" aria-pressed="false">Escala do mês</button></div>' +
+      '<label class="check"><input type="checkbox" id="es-env-todos"> Mostrar também fixos e motoboys</label>' +
+      '<button type="button" class="btn btn-sec btn-p" id="es-env-copiar">Copiar escala completa (grupo)</button></div></div>' +
+      '<p class="es-env-periodo" id="es-env-periodo"></p><div class="rolagem"><table class="lista es-env-tab" id="es-envio"></table></div></div>';
 
     $('#es-ant').addEventListener('click', function () { irPara(FT.somaDias(st.semana, -7)); });
     $('#es-prox').addEventListener('click', function () { irPara(FT.somaDias(st.semana, 7)); });
@@ -5635,6 +5639,16 @@ window.FT_CONFIG = {
     $('#es-fer').addEventListener('click', function (e) { const b = e.target.closest('[data-ir]'); if (b) irPara(FT.segunda(b.dataset.ir)); });
     $('#es-estado').addEventListener('click', function () { if (st.erro) salvarAgora(); });
     $('#es-env-todos').addEventListener('change', function (e) { st.envTodos = e.target.checked; desenharEnvio(); });
+    $('#es-env-modo').addEventListener('click', async function (e) {
+      const b = e.target.closest('[data-modo]'); if (!b) return;
+      st.envModo = b.dataset.modo;
+      this.querySelectorAll('button').forEach(function (x) { x.setAttribute('aria-pressed', String(x === b)); });
+      if (st.envModo === 'mes') await carregarEnviosMes();
+      desenharEnvio();
+    });
+    $('#es-env-copiar').addEventListener('click', function (e) {
+      FT.copiar(st.envModo === 'mes' ? textoEscalaMes() : C.textoEscala(st.semana, st.escala, st.funcs), e.currentTarget);
+    });
     $('#es-envio').addEventListener('click', function (e) {
       const b = e.target.closest('[data-env]'); if (!b) return;
       enviarEscala(b.dataset.env, !!b.dataset.trocar);
@@ -5816,11 +5830,31 @@ window.FT_CONFIG = {
 
   /* ---------- envio individual no WhatsApp ---------- */
   function setorMsg(s) { return s === FT.SETOR_MOTO ? 'ENTREGA (MOTOBOY)' : s; }
-  // dias e setores de uma pessoa na semana aberta
+  // dias do período do envio: a semana aberta ou o mês do calendário
+  function diasDoMes() {
+    const p = st.mes.split('-').map(Number), n = new Date(p[0], p[1], 0).getDate(), r = [];
+    for (let i = 1; i <= n; i++) r.push(st.mes + '-' + String(i).padStart(2, '0'));
+    return r;
+  }
+  function escalaDoDia(d) {
+    const sem = FT.segunda(d);
+    if (sem === st.semana && (st.existe || !st.salvo)) return st.escala;
+    return (st.semanasMes || {})[sem] || null;
+  }
+  function nomeMesEnvio() { const p = st.mes.split('-').map(Number); return FT.MESES[p[1] - 1].toUpperCase() + '/' + p[0]; }
+  // semanas do mês que ainda não têm escala montada
+  function semanasSemEscala() {
+    const vistas = {}, faltam = [];
+    diasDoMes().forEach(function (d) { const sem = FT.segunda(d); if (vistas[sem]) return; vistas[sem] = 1; if (!escalaDoDia(d)) faltam.push(sem); });
+    return faltam;
+  }
+  // dias e setores de uma pessoa no período do envio
   function diasDe(fid) {
     const r = [];
-    ORDEM_DIAS.map(function (k) { return FT.diasDaSemana(st.semana)[(k + 6) % 7]; }).forEach(function (d) {
-      const dia = st.escala.dias[d]; if (!dia || !dia.aberto) return;
+    const dias = st.envModo === 'mes' ? diasDoMes() : ORDEM_DIAS.map(function (k) { return FT.diasDaSemana(st.semana)[(k + 6) % 7]; });
+    dias.forEach(function (d) {
+      const e = st.envModo === 'mes' ? escalaDoDia(d) : st.escala; if (!e) return;
+      const dia = e.dias[d]; if (!dia || !dia.aberto) return;
       const setores = FT.SETORES.filter(function (s) { return (dia.alocados[s] || []).slice(0, +dia.vagas[s] || 0).indexOf(fid) >= 0; });
       if (setores.length) r.push({ data: d, setores: setores });
     });
@@ -5828,22 +5862,61 @@ window.FT_CONFIG = {
   }
   function textoEscalaPessoa(f) {
     const ds = diasDe(f.id), nome = String(f.nome).split(' ')[0];
+    if (st.envModo === 'mes') {
+      if (!ds.length) return 'OLÁ, ' + nome + '! HOUVE UMA MUDANÇA NA ESCALA DE ' + nomeMesEnvio() + ': VOCÊ NÃO ESTÁ MAIS ESCALADO(A) NESTE MÊS.\nFORNERIA TOSCANA';
+      return 'OLÁ, ' + nome + '! SUA ESCALA DE ' + nomeMesEnvio() + ' NA FORNERIA TOSCANA\n' +
+        ds.map(function (x) { return '• ' + FT.DIAS[FT.diaSemana(x.data)].toUpperCase() + ' ' + FT.ddmm(x.data) + ' – ' + x.setores.map(setorMsg).join(' E '); }).join('\n') +
+        '\n\nTOTAL: ' + ds.length + (ds.length === 1 ? ' DIA' : ' DIAS') + ' NO MÊS. SE NÃO PUDER COMPARECER EM ALGUM DIA, AVISE O QUANTO ANTES.\nFORNERIA TOSCANA';
+    }
     const periodo = FT.ddmm(st.semana) + ' A ' + FT.ddmm(FT.somaDias(st.semana, 6));
     if (!ds.length) return 'OLÁ, ' + nome + '! HOUVE UMA MUDANÇA NA ESCALA DA SEMANA DE ' + periodo + ': VOCÊ NÃO ESTÁ MAIS ESCALADO(A) NESTA SEMANA.\nFORNERIA TOSCANA';
     return 'OLÁ, ' + nome + '! SUA ESCALA NA FORNERIA TOSCANA\n' +
       ds.map(function (x) { return '• ' + FT.DIAS[FT.diaSemana(x.data)].toUpperCase() + ' ' + FT.ddmm(x.data) + ' – ' + x.setores.map(setorMsg).join(' E '); }).join('\n') +
       '\n\nTOTAL: ' + ds.length + (ds.length === 1 ? ' DIA' : ' DIAS') + '. SE NÃO PUDER COMPARECER EM ALGUM DIA, AVISE O QUANTO ANTES.\nFORNERIA TOSCANA';
   }
+  // escala do mês inteiro para o grupo
+  function textoEscalaMes() {
+    const nome = {}; st.funcs.forEach(function (f) { nome[f.id] = f.nome; });
+    const linhas = ['*Escala Forneria Toscana · ' + nomeMesEnvio() + '*'];
+    diasDoMes().forEach(function (d) {
+      const e = escalaDoDia(d), dia = e && e.dias[d];
+      if (!dia || !dia.aberto) return;
+      linhas.push('', '*' + FT.DIAS[FT.diaSemana(d)] + ' ' + FT.ddmm(d) + '*');
+      FT.SETORES.forEach(function (s) {
+        const n = +dia.vagas[s] || 0; if (!n) return;
+        const ps = (dia.alocados[s] || []).slice(0, n).map(function (id) { return id ? (nome[id] || '?') : '(a definir)'; });
+        while (ps.length < n) ps.push('(a definir)');
+        linhas.push(FT.nomeSetor(s) + ': ' + ps.join(', '));
+      });
+    });
+    const f = semanasSemEscala();
+    if (f.length) linhas.push('', '(semanas ainda sem escala: ' + f.map(function (s) { return FT.ddmm(s) + ' a ' + FT.ddmm(FT.somaDias(s, 6)); }).join('; ') + ')');
+    return linhas.join('\n').toLocaleUpperCase('pt-BR');
+  }
+  async function carregarEnviosMes() {
+    try { st.enviosMes = (await FT.store.config.ler('escala_envios_' + st.mes)) || {}; } catch (e) { st.enviosMes = {}; }
+    st.enviosMesDe = st.mes;
+  }
   function desenharEnvio() {
     const el = $('#es-envio'); if (!el || !st.escala) return;
-    const env = st.escala.enviados || {};
+    const mes = st.envModo === 'mes';
+    const per = $('#es-env-periodo');
+    if (per) {
+      const f = mes ? semanasSemEscala() : [];
+      per.innerHTML = mes ? 'Enviando a escala de <b>' + esc(nomeMesEnvio()) + '</b> (o mês do calendário; troque o mês nas setas do calendário).' +
+        (f.length ? ' <span class="chip-parcial">sem escala montada: ' + f.map(function (s) { return FT.ddmm(s) + ' a ' + FT.ddmm(FT.somaDias(s, 6)); }).join(' · ') + '</span>' : '')
+        : 'Enviando a escala da semana <b>' + esc(FT.rotuloSemana(st.semana)) + '</b>.';
+    }
+    if (mes && st.enviosMesDe !== st.mes) { carregarEnviosMes().then(desenharEnvio); return; }
+    const env = mes ? (st.enviosMes || {}) : (st.escala.enviados || {});
     const lista = st.funcs.filter(function (f) {
       const tem = diasDe(f.id).length;
       if (!tem && !env[f.id]) return false;           // só quem está na escala (ou já recebeu e saiu)
       return st.envTodos || f.tipo === 'freelancer' || (!tem && env[f.id]);
     }).sort(function (a, b) { return a.nome.localeCompare(b.nome, 'pt-BR'); });
-    if (!lista.length) { el.innerHTML = '<tbody><tr><td class="vazio-lista">' + (st.envTodos ? 'Ninguém escalado nesta semana.' : 'Nenhum freelancer escalado nesta semana. Marque "Mostrar também fixos e motoboys" para enviar para eles.') + '</td></tr></tbody>'; return; }
-    el.innerHTML = '<thead><tr><th>Funcionário</th><th>Dias na semana</th><th>Situação</th><th class="num">WhatsApp</th></tr></thead><tbody>' +
+    const quando = mes ? 'neste mês' : 'nesta semana';
+    if (!lista.length) { el.innerHTML = '<tbody><tr><td class="vazio-lista">' + (st.envTodos ? 'Ninguém escalado ' + quando + '.' : 'Nenhum freelancer escalado ' + quando + '. Marque "Mostrar também fixos e motoboys" para enviar para eles.') + '</td></tr></tbody>'; return; }
+    el.innerHTML = '<thead><tr><th>Funcionário</th><th>' + (mes ? 'Dias no mês' : 'Dias na semana') + '</th><th>Situação</th><th class="num">WhatsApp</th></tr></thead><tbody>' +
       lista.map(function (f) {
         const ds = diasDe(f.id), e = env[f.id], txt = textoEscalaPessoa(f);
         const corpo = function (t) { return String(t || '').split('\n').slice(1).join('\n'); };
@@ -5860,6 +5933,12 @@ window.FT_CONFIG = {
     const txt = textoEscalaPessoa(f);
     const ok = await FT.enviarWhats(f, txt, trocar);
     if (!ok) { desenharEnvio(); return; }
+    if (st.envModo === 'mes') {
+      st.enviosMes = st.enviosMes || {};
+      if (diasDe(fid).length) st.enviosMes[fid] = { em: new Date().toISOString(), txt: txt }; else delete st.enviosMes[fid];
+      try { await FT.store.config.salvar('escala_envios_' + st.mes, st.enviosMes); } catch (e) { console.warn(e); }
+      desenharEnvio(); return;
+    }
     st.escala.enviados = st.escala.enviados || {};
     if (diasDe(fid).length) st.escala.enviados[fid] = { em: new Date().toISOString(), txt: txt };
     else delete st.escala.enviados[fid];
@@ -6003,6 +6082,7 @@ window.FT_CONFIG = {
     try { st.semanasMes = await FT.store.escala.listar(FT.segunda(ini), FT.segunda(fim)); } catch (e) { st.semanasMes = {}; }
     if (st.escala && (st.existe || !st.salvo)) st.semanasMes[st.semana] = st.escala;
     desenharCalendario();
+    if (st.envModo === 'mes') desenharEnvio();
   }
   function desenharCalendario() {
     if (!st.mes) return;
