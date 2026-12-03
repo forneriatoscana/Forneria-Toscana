@@ -975,6 +975,48 @@ body.so-reservas .menu-pe::before { content: "Acesso: Reservas e Fila de espera"
 @media (max-width: 1000px) { .fl-add { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } .fl-nome, .fl-pes { grid-column: 1 / -1; } .fl-btn-add { grid-column: 1 / -1; } }
 @media (max-width: 600px) { .fl-add { grid-template-columns: minmax(0, 1fr); } .fl-item { grid-template-columns: 40px minmax(0, 1fr); } .fl-acoes { grid-column: 1 / -1; justify-content: stretch; } .fl-acoes .btn { flex: 1; } }
 
+
+/* ---------- documentos ---------- */
+.dc-filtro { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; color: var(--ink-2); }
+.dc-lista { display: grid; gap: 12px; }
+.dc-card { display: grid; grid-template-columns: auto 1fr auto; gap: 14px 18px; align-items: start; }
+.dc-ico { width: 46px; height: 56px; border-radius: 6px; background: var(--surface-2); border: 1px solid var(--line); display: grid; place-items: center; font: 700 11px var(--f-body); letter-spacing: .04em; color: var(--accent); }
+.dc-info { display: grid; gap: 4px; min-width: 0; }
+.dc-info h2 { font-size: 18px; margin: 0; overflow-wrap: anywhere; }
+.dc-cat { font-size: 10.5px; font-weight: 700; letter-spacing: .06em; color: var(--accent); }
+.dc-meta, .dc-desc { margin: 0; font-size: 13px; color: var(--ink-3); overflow-wrap: anywhere; }
+.dc-desc { color: var(--ink-2); }
+.dc-sit { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; margin-top: 4px; font-size: 13px; color: var(--ink-2); }
+.dc-num b { color: var(--ink); font-size: 15px; }
+.dc-num.ok b, .dc-num.ok { color: var(--bom); }
+.dc-barra { height: 6px; border-radius: 3px; background: var(--surface-2); overflow: hidden; max-width: 320px; }
+.dc-barra i { display: block; height: 100%; background: var(--bom); }
+.dc-acoes { display: grid; gap: 8px; justify-items: stretch; }
+@media (max-width: 760px) { .dc-card { grid-template-columns: auto 1fr; } .dc-acoes { grid-column: 1 / -1; display: flex; flex-wrap: wrap; } }
+.dc-arq-atual { margin: 0; font-size: 13px; color: var(--ink-2); background: var(--surface-2); border-radius: 8px; padding: 8px 10px; }
+.check-linha { display: flex !important; gap: 10px; align-items: flex-start; font-weight: 600; font-size: 13.5px; }
+.check-linha input { width: 18px; height: 18px; margin: 1px 0 0; flex: none; }
+#dlg-dc-envio { width: min(760px, calc(100vw - 32px)); }
+.dc-sub { margin: 4px 0 0; color: var(--ink-2); font-size: 13.5px; }
+.dc-resumo { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 13px; color: var(--ink-2); }
+.dc-resumo:empty { display: none; }
+.dc-resumo b { color: var(--ink); font-size: 16px; }
+.dc-marcar { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; font-size: 13px; color: var(--ink-2); }
+.dc-marcar:empty { display: none; }
+.dc-chip { border: 1px solid var(--line); background: var(--surface); border-radius: 999px; padding: 3px 10px; font: 600 11.5px var(--f-body); letter-spacing: .03em; cursor: pointer; color: var(--ink-2); }
+.dc-chip.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+.dc-pessoas { display: grid; gap: 12px; max-height: 52vh; overflow: auto; padding-right: 4px; }
+.dc-pessoas h3 { margin: 0 0 6px; font-size: 11.5px; letter-spacing: .06em; color: var(--ink-3); }
+.dc-pessoas ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.dc-pessoas li { display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: center; justify-content: space-between; border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; }
+.dc-pes { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: center; font-size: 14px; }
+.dc-pes small { font-size: 11.5px; color: var(--ink-3); }
+label.dc-pes { cursor: pointer; }
+.dc-pes input { width: 18px; height: 18px; margin: 0; }
+.dc-st { font-size: 12.5px; color: var(--ink-3); }
+.dc-st.alerta { color: var(--aviso-ink); font-weight: 600; }
+.dc-bts { display: flex; gap: 12px; align-items: center; }
+
 /* ---------- reservas ---------- */
 .rs-dias { display: grid; gap: 14px; }
 .rs-dia { display: grid; gap: 10px; }
@@ -1189,6 +1231,7 @@ body.so-reservas .menu-pe::before { content: "Acesso: Reservas e Fila de espera"
           <a href="#escala"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M8 14h3M13 14h3M8 17.5h3"/></svg>Escala</a>
           <a href="#ponto"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5M9.5 2.5h5"/></svg>Ponto eletrônico</a>
           <a href="#pastas"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7.5A1.5 1.5 0 0 1 4.5 6h4.2l2 2.2h8.8A1.5 1.5 0 0 1 21 9.7v8.8a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 18.5z"/><path d="M9 14.5l2 2 4-4"/></svg>Pastas dos colaboradores</a>
+          <a href="#documentos"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 2.5h8l4 4v15H6z"/><path d="M14 2.5v4h4M9 11.5h6M9 15h6M9 18.5h4"/></svg>Documentos</a>
         </div>
       </div>
       <div class="menu-grupo" data-grupo="cad">
@@ -1281,6 +1324,7 @@ body.so-reservas .menu-pe::before { content: "Acesso: Reservas e Fila de espera"
     </section>
 
     <section id="tela-reservas" class="tela" hidden></section>
+    <section id="tela-documentos" class="tela" hidden></section>
     <section id="tela-fila" class="tela" hidden></section>
     <section id="tela-produtos" class="tela" hidden></section>
     <section id="tela-descontos" class="tela" hidden></section>
@@ -3182,6 +3226,22 @@ window.FT_CONFIG = {
         },
         remover: async function (id) { return ok(sb.from('reservas').delete().eq('id', id)); }
       },
+      documentos: {
+        listar: async function () { return ok(sb.from('vw_documentos').select('*').order('criado_em', { ascending: false })); },
+        arquivo: async function (id) { const d = await ok(sb.from('documentos').select('conteudo').eq('id', id).single()); return d.conteudo; },
+        salvar: async function (r) {
+          const d = { titulo: r.titulo, categoria: r.categoria, descricao: r.descricao || null, pedir_ciencia: !!r.pedir_ciencia, atualizado_em: new Date().toISOString() };
+          if (r.id) return ok(sb.from('documentos').update(d).eq('id', r.id).select('id'));
+          d.arquivo_nome = r.arquivo_nome; d.mime = r.mime || null; d.conteudo = r.conteudo;
+          return ok(sb.from('documentos').insert(d).select('id'));
+        },
+        remover: async function (id) { return ok(sb.from('documentos').delete().eq('id', id)); },
+        envios: async function (docId) { return ok(sb.from('documentos_envios').select('id,funcionario_id,token,criado_em,enviado_em,visto_em,ciente_em,ciente_nome,codigo').eq('documento_id', docId)); },
+        criarEnvios: async function (docId, fids) {
+          return ok(sb.from('documentos_envios').upsert(fids.map(function (f) { return { documento_id: docId, funcionario_id: f }; }), { onConflict: 'documento_id,funcionario_id', ignoreDuplicates: true }));
+        },
+        marcarEnviado: async function (id) { return ok(sb.from('documentos_envios').update({ enviado_em: new Date().toISOString() }).eq('id', id)); }
+      },
       config: {
         ler: async function (chave) { const d = await ok(sb.from('configuracoes').select('valor').eq('chave', chave).maybeSingle()); return d ? d.valor : null; },
         salvar: async function (chave, valor) { return ok(sb.from('configuracoes').upsert({ chave: chave, valor: valor, atualizado_em: new Date().toISOString() })); }
@@ -3455,6 +3515,29 @@ window.FT_CONFIG = {
           return espera([clonar(x)]);
         },
         remover: function (id) { db.reservas = (db.reservas || []).filter(function (r) { return r.id !== id; }); return espera(null); }
+      },
+      documentos: {
+        listar: function () {
+          db.docs = db.docs || []; db.docEnv = db.docEnv || [];
+          return espera(db.docs.map(function (d) {
+            const e = db.docEnv.filter(function (x) { return x.documento_id === d.id; });
+            const r = clonar(d); delete r.conteudo; r.enviados = e.length; r.vistos = e.filter(function (x) { return x.visto_em; }).length; r.cientes = e.filter(function (x) { return x.ciente_em; }).length; return r;
+          }).reverse());
+        },
+        arquivo: function (id) { return espera((db.docs || []).find(function (d) { return d.id === id; }).conteudo); },
+        salvar: function (r) {
+          db.docs = db.docs || [];
+          if (r.id) { const x = db.docs.find(function (d) { return d.id === r.id; }); Object.assign(x, clonar(r)); return espera([{ id: x.id }]); }
+          const n = clonar(r); n.id = 'dc' + (seq++); n.criado_em = new Date().toISOString(); n.tamanho = Math.round(String(r.conteudo).length * 3 / 4); db.docs.push(n); return espera([{ id: n.id }]);
+        },
+        remover: function (id) { db.docs = (db.docs || []).filter(function (d) { return d.id !== id; }); db.docEnv = (db.docEnv || []).filter(function (e) { return e.documento_id !== id; }); return espera(null); },
+        envios: function (docId) { return espera((db.docEnv || []).filter(function (e) { return e.documento_id === docId; }).map(clonar)); },
+        criarEnvios: function (docId, fids) {
+          db.docEnv = db.docEnv || [];
+          fids.forEach(function (f) { if (!db.docEnv.some(function (e) { return e.documento_id === docId && e.funcionario_id === f; })) db.docEnv.push({ id: 'de' + (seq++), documento_id: docId, funcionario_id: f, token: Math.random().toString(16).slice(2).padEnd(32, '0').slice(0, 32), criado_em: new Date().toISOString() }); });
+          return espera(null);
+        },
+        marcarEnviado: function (id) { const e = (db.docEnv || []).find(function (x) { return x.id === id; }); if (e) e.enviado_em = new Date().toISOString(); return espera(null); }
       },
       config: {
         ler: function (k) { return espera(db.config[k] == null ? null : db.config[k]); },
@@ -10796,6 +10879,305 @@ window.FT_CONFIG = {
   };
 })();
 
+/* Forneria Toscana — Documentos
+ * Subir documentos da casa (manual interno, comunicados, regras…) e enviar pelo WhatsApp.
+ * Cada funcionário recebe um link só dele (ponto.html?doc=…) para ler e, se pedido,
+ * confirmar "li e estou ciente" assinando com o dedo. Aqui se vê quem recebeu, abriu e assinou. */
+(function () {
+  'use strict';
+  const FT = window.FT, $ = FT.$, esc = FT.esc;
+  const MAIUSC = function (s) { return String(s == null ? '' : s).trim().replace(/\s+/g, ' ').toUpperCase(); };
+  const CATEGORIAS = ['MANUAL INTERNO', 'COMUNICADO', 'REGRAS E POLÍTICAS', 'TREINAMENTO', 'CONTRATOS E TERMOS', 'OUTROS'];
+  const LIMITE_MB = 15;
+  const st = { docs: [], funcs: [], filtro: '', editando: null, doc: null, envios: [], marcados: {} };
+
+  function tamanho(b) { b = +b || 0; return b >= 1048576 ? (b / 1048576).toLocaleString('pt-BR', { maximumFractionDigits: 1 }) + ' MB' : Math.max(1, Math.round(b / 1024)) + ' KB'; }
+  function dataCurta(ts) { if (!ts) return ''; const d = new Date(ts); return String(d.getDate()).padStart(2, '0') + '/' + String(d.getMonth() + 1).padStart(2, '0'); }
+  function dataHora(ts) { if (!ts) return ''; const d = new Date(ts); return dataCurta(ts) + '/' + d.getFullYear() + ' ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); }
+  function primeiroNome(n) { return String(n || '').split(' ')[0]; }
+  function linkDoc(token) { return (FT.linkPonto ? FT.linkPonto() : 'ponto.html') + '?doc=' + token; }
+  function setorDe(f) { return f.tipo === 'motoboy' ? 'MOTOBOYS' : MAIUSC(f.setor) || (f.tipo === 'freelancer' ? 'FREELANCERS' : 'SEM SETOR'); }
+  function func(id) { return st.funcs.find(function (f) { return f.id === id; }); }
+
+  function montar() {
+    $('#tela-documentos').innerHTML =
+      '<div class="cab-tela"><div><h1>Documentos</h1><p>Manual interno, comunicados e regras da casa. Suba o arquivo e envie pelo WhatsApp: cada funcionário recebe um link só dele para ler e confirmar que está ciente.</p></div>' +
+      '<div class="acoes-linha"><button type="button" class="btn" id="dc-novo">+ Novo documento</button></div></div>' +
+      '<div class="barra"><label class="dc-filtro">Categoria<select id="dc-cat"><option value="">Todas</option>' + CATEGORIAS.map(function (c) { return '<option>' + c + '</option>'; }).join('') + '</select></label>' +
+      '<input type="search" id="dc-busca" placeholder="Buscar pelo título" aria-label="Buscar pelo título"></div>' +
+      '<div id="dc-aviso" class="msg erro" hidden></div>' +
+      '<div id="dc-lista" class="dc-lista"></div>' +
+      // novo / editar
+      '<dialog id="dlg-doc" aria-labelledby="h-doc"><form class="dlg form" id="dc-form" novalidate><h2 id="h-doc">Novo documento</h2>' +
+      '<label for="dc-arquivo" id="dc-arq-rot">Arquivo (PDF, imagem, Word ou Excel · até ' + LIMITE_MB + ' MB)<input type="file" id="dc-arquivo" accept=".pdf,.png,.jpg,.jpeg,.webp,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt"></label>' +
+      '<p class="dc-arq-atual" id="dc-arq-atual" hidden></p>' +
+      '<label for="dc-titulo">Título<input id="dc-titulo" required autocomplete="off" placeholder="Ex.: MANUAL INTERNO DA FORNERIA"></label>' +
+      '<label for="dc-categoria">Categoria<select id="dc-categoria">' + CATEGORIAS.map(function (c) { return '<option>' + c + '</option>'; }).join('') + '</select></label>' +
+      '<label for="dc-desc">Recado junto com o documento (opcional)<textarea id="dc-desc" rows="2" placeholder="Ex.: LEIAM COM ATENÇÃO ATÉ SEXTA."></textarea></label>' +
+      '<label class="check-linha"><input type="checkbox" id="dc-ciencia" checked> Pedir confirmação de leitura (o funcionário assina com o dedo que está ciente)</label>' +
+      '<p class="erro-form" id="dc-erro" role="alert"></p>' +
+      '<div class="dlg-acoes"><button type="button" class="btn btn-perigo" id="dc-excluir" hidden>Excluir documento</button><span class="espaco"></span><button type="button" class="btn btn-sec" id="dc-cancelar">Cancelar</button><button type="submit" class="btn" id="dc-salvar">Salvar</button></div></form></dialog>' +
+      // enviar e acompanhar
+      '<dialog id="dlg-dc-envio" class="dlg-largo" aria-labelledby="h-dc-envio"><div class="dlg"><div><h2 id="h-dc-envio">Enviar</h2><p class="dc-sub" id="dc-envio-sub"></p></div>' +
+      '<div class="dc-resumo" id="dc-envio-resumo"></div>' +
+      '<div class="dc-marcar" id="dc-marcar"></div>' +
+      '<div class="dc-pessoas" id="dc-pessoas"></div>' +
+      '<p class="erro-form" id="dc-envio-erro" role="alert"></p>' +
+      '<div class="dlg-acoes"><button type="button" class="btn btn-sec" id="dc-gerar">Criar links para os marcados</button><span class="espaco"></span>' +
+      '<button type="button" class="btn btn-whats" id="dc-proximo" hidden></button><button type="button" class="btn btn-sec" id="dc-envio-fechar">Fechar</button></div></div></dialog>';
+
+    $('#dc-novo').addEventListener('click', function () { abrirForm(null); });
+    $('#dc-cat').addEventListener('change', desenhar);
+    $('#dc-busca').addEventListener('input', desenhar);
+    $('#dc-lista').addEventListener('click', function (e) {
+      const b = e.target.closest('[data-acao]'); if (!b) return;
+      const d = st.docs.find(function (x) { return x.id === b.dataset.id; }); if (!d) return;
+      if (b.dataset.acao === 'abrir') abrirArquivo(d, b);
+      else if (b.dataset.acao === 'enviar') abrirEnvio(d);
+      else if (b.dataset.acao === 'editar') abrirForm(d);
+    });
+    $('#dc-cancelar').addEventListener('click', function () { $('#dlg-doc').close(); });
+    $('#dc-form').addEventListener('submit', salvar);
+    $('#dc-excluir').addEventListener('click', excluir);
+    $('#dc-arquivo').addEventListener('change', function () {
+      const f = this.files[0];
+      if (f && !$('#dc-titulo').value.trim()) $('#dc-titulo').value = MAIUSC(f.name.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' '));
+    });
+    $('#dc-envio-fechar').addEventListener('click', function () { $('#dlg-dc-envio').close(); });
+    $('#dlg-dc-envio').addEventListener('close', function () { carregar(); });
+    $('#dc-marcar').addEventListener('click', function (e) {
+      const b = e.target.closest('[data-marcar]'); if (!b) return;
+      const alvo = b.dataset.marcar;
+      livres().forEach(function (f) { if (alvo === '__todos') st.marcados[f.id] = true; else if (alvo === '__nenhum') delete st.marcados[f.id]; else if (setorDe(f) === alvo) st.marcados[f.id] = !todosDoSetor(alvo); });
+      desenharEnvio();
+    });
+    $('#dc-pessoas').addEventListener('change', function (e) {
+      const c = e.target.closest('[data-marca]'); if (!c) return;
+      if (c.checked) st.marcados[c.dataset.marca] = true; else delete st.marcados[c.dataset.marca];
+      desenharEnvio();
+    });
+    $('#dc-pessoas').addEventListener('click', function (e) {
+      const cp = e.target.closest('[data-copiar]');
+      if (cp) { const en = st.envios.find(function (x) { return x.id === cp.dataset.copiar; }); if (en) FT.copiar ? FT.copiar(linkDoc(en.token), cp) : navigator.clipboard.writeText(linkDoc(en.token)); return; }
+      const b = e.target.closest('[data-envio]'); if (b) enviar(b.dataset.envio, !!b.dataset.trocar);
+    });
+    $('#dc-gerar').addEventListener('click', gerarLinks);
+    $('#dc-proximo').addEventListener('click', function () { const p = proximo(); if (p) enviar(p.id, false); });
+    window.addEventListener('hashchange', function () { ['#dlg-doc', '#dlg-dc-envio'].forEach(function (d) { const x = document.querySelector(d); if (x && x.open) x.close(); }); });
+  }
+
+  async function carregar() {
+    try {
+      const r = await Promise.all([FT.store.documentos.listar(), FT.store.funcionarios.listar()]);
+      st.docs = r[0] || []; st.funcs = (r[1] || []).filter(function (f) { return f.ativo !== false; }).sort(function (a, b) { return a.nome.localeCompare(b.nome, 'pt-BR'); });
+      $('#dc-aviso').hidden = true;
+    } catch (e) {
+      const t = FT.textoErro(e), semTabela = /documentos/i.test(t) && /exist|schema|relation|find/i.test(t);
+      $('#dc-aviso').hidden = false;
+      $('#dc-aviso').textContent = semTabela ? 'A tela de documentos ainda não foi ativada. Rode o arquivo supabase-atualizacao-23-documentos.sql no Supabase e recarregue a página.' : 'Não consegui carregar os documentos: ' + t;
+      st.docs = [];
+    }
+    desenhar();
+  }
+
+  function desenhar() {
+    const cat = $('#dc-cat').value, busca = FT.semAcento($('#dc-busca').value || '');
+    const l = st.docs.filter(function (d) { return (!cat || d.categoria === cat) && (!busca || FT.semAcento(d.titulo).indexOf(busca) >= 0); });
+    if (!l.length) {
+      $('#dc-lista').innerHTML = '<div class="painel rs-vazio"><p>' + (st.docs.length ? 'Nenhum documento com esse filtro.' : 'Nenhum documento ainda. Comece subindo o manual interno.') + '</p>' +
+        (st.docs.length ? '' : '<button type="button" class="btn" onclick="document.getElementById(\'dc-novo\').click()">+ Novo documento</button>') + '</div>';
+      return;
+    }
+    $('#dc-lista').innerHTML = l.map(function (d) {
+      const env = +d.enviados || 0, vis = +d.vistos || 0, ci = +d.cientes || 0;
+      const situacao = !env ? '<span class="chip-parcial">Ainda não enviado</span>'
+        : '<span class="dc-num"><b>' + env + '</b> receberam</span><span class="dc-num"><b>' + vis + '</b> abriram</span>' +
+          (d.pedir_ciencia ? '<span class="dc-num' + (ci === env ? ' ok' : '') + '"><b>' + ci + '</b> assinaram' + (ci === env ? ' ✓' : '') + '</span>' : '');
+      const barra = env && d.pedir_ciencia ? '<div class="dc-barra" title="' + ci + ' de ' + env + ' assinaram"><i style="width:' + Math.round(ci / env * 100) + '%"></i></div>' : '';
+      return '<article class="painel dc-card">' +
+        '<div class="dc-ico" aria-hidden="true">' + esc(extensao(d.arquivo_nome)) + '</div>' +
+        '<div class="dc-info"><span class="dc-cat">' + esc(d.categoria) + '</span><h2>' + esc(d.titulo) + '</h2>' +
+        '<p class="dc-meta">' + esc(d.arquivo_nome) + ' · ' + tamanho(d.tamanho) + ' · subido em ' + dataCurta(d.criado_em) + (d.pedir_ciencia ? '' : ' · sem assinatura') + '</p>' +
+        (d.descricao ? '<p class="dc-desc">' + esc(d.descricao) + '</p>' : '') +
+        '<div class="dc-sit">' + situacao + '</div>' + barra + '</div>' +
+        '<div class="dc-acoes"><button type="button" class="btn btn-whats" data-acao="enviar" data-id="' + esc(d.id) + '">' + (env ? 'Enviar / ver quem assinou' : 'Enviar para funcionários') + '</button>' +
+        '<button type="button" class="btn btn-sec btn-p" data-acao="abrir" data-id="' + esc(d.id) + '">Abrir arquivo</button>' +
+        '<button type="button" class="btn btn-sec btn-p" data-acao="editar" data-id="' + esc(d.id) + '">Editar</button></div>' +
+        '</article>';
+    }).join('');
+  }
+  function extensao(n) { const m = /\.([a-z0-9]{1,5})$/i.exec(n || ''); return m ? m[1].toUpperCase() : 'DOC'; }
+
+  /* ---------- novo / editar ---------- */
+  function abrirForm(d) {
+    st.editando = d;
+    $('#h-doc').textContent = d ? 'Editar documento' : 'Novo documento';
+    $('#dc-arquivo').value = ''; $('#dc-arq-rot').hidden = !!d;
+    $('#dc-arq-atual').hidden = !d; $('#dc-arq-atual').textContent = d ? 'Arquivo: ' + d.arquivo_nome + ' (' + tamanho(d.tamanho) + '). Para trocar o arquivo, suba um documento novo.' : '';
+    $('#dc-titulo').value = d ? d.titulo : '';
+    $('#dc-categoria').value = d ? d.categoria : ($('#dc-cat').value || CATEGORIAS[0]);
+    $('#dc-desc').value = d && d.descricao || '';
+    $('#dc-ciencia').checked = d ? !!d.pedir_ciencia : true;
+    $('#dc-ciencia').disabled = !!(d && +d.cientes > 0);
+    $('#dc-excluir').hidden = !d;
+    $('#dc-erro').textContent = '';
+    $('#dlg-doc').showModal();
+    (d ? $('#dc-titulo') : $('#dc-arquivo')).focus();
+  }
+
+  function base64(file) {
+    return new Promise(function (ok, falha) {
+      const r = new FileReader();
+      r.onload = function () { ok(String(r.result).replace(/^data:[^,]*,/, '')); };
+      r.onerror = function () { falha(r.error || new Error('não consegui ler o arquivo')); };
+      r.readAsDataURL(file);
+    });
+  }
+
+  async function salvar(e) {
+    e.preventDefault();
+    const titulo = MAIUSC($('#dc-titulo').value), arq = $('#dc-arquivo').files[0];
+    if (!st.editando && !arq) { $('#dc-erro').textContent = 'Escolha o arquivo do documento.'; return; }
+    if (arq && arq.size > LIMITE_MB * 1048576) { $('#dc-erro').textContent = 'O arquivo tem ' + tamanho(arq.size) + '. O limite é ' + LIMITE_MB + ' MB: salve o PDF em tamanho menor e tente de novo.'; return; }
+    if (!titulo) { $('#dc-erro').textContent = 'Digite o título do documento.'; $('#dc-titulo').focus(); return; }
+    const reg = { titulo: titulo, categoria: $('#dc-categoria').value, descricao: MAIUSC($('#dc-desc').value) || null, pedir_ciencia: $('#dc-ciencia').checked };
+    const b = $('#dc-salvar'); b.disabled = true; b.textContent = arq ? 'Subindo…' : 'Salvando…';
+    try {
+      if (st.editando) reg.id = st.editando.id;
+      else { reg.arquivo_nome = arq.name; reg.mime = arq.type || null; reg.conteudo = await base64(arq); }
+      const r = await FT.store.documentos.salvar(reg);
+      $('#dlg-doc').close();
+      FT.aviso(st.editando ? 'Documento atualizado.' : 'Documento "' + titulo + '" salvo. Agora é só enviar para os funcionários.');
+      await carregar();
+      const novo = !st.editando && r && r[0] && st.docs.find(function (d) { return d.id === r[0].id; });
+      if (novo) abrirEnvio(novo);
+    } catch (x) { $('#dc-erro').textContent = 'Não consegui salvar: ' + FT.textoErro(x); }
+    finally { b.disabled = false; b.textContent = 'Salvar'; }
+  }
+
+  async function excluir() {
+    const d = st.editando; if (!d) return;
+    if (+d.cientes > 0) { $('#dc-erro').textContent = 'Este documento já foi assinado por ' + d.cientes + ' funcionário(s) e fica guardado como comprovante. Não dá para excluir.'; return; }
+    if (!confirm('Excluir o documento "' + d.titulo + '"?' + (+d.enviados ? ' Os links já enviados vão parar de funcionar.' : ''))) return;
+    try { await FT.store.documentos.remover(d.id); $('#dlg-doc').close(); FT.aviso('Documento excluído.'); await carregar(); }
+    catch (x) { $('#dc-erro').textContent = /CIENCIA/i.test(FT.textoErro(x)) ? 'Alguém já assinou este documento: ele fica guardado e não pode ser excluído.' : 'Não consegui excluir: ' + FT.textoErro(x); }
+  }
+
+  async function abrirArquivo(d, botao) {
+    const j = window.open('', '_blank');
+    botao.disabled = true;
+    try {
+      const b64 = await FT.store.documentos.arquivo(d.id);
+      const blob = new Blob([FT.base64Bytes(b64)], { type: d.mime || 'application/octet-stream' });
+      const url = URL.createObjectURL(blob);
+      const ver = /^(application\/pdf|image\/|text\/plain)/.test(d.mime || '');
+      if (ver && j) { j.location.href = url; return; }
+      if (j) j.close();
+      const a = document.createElement('a'); a.href = url; a.download = d.arquivo_nome; document.body.appendChild(a); a.click(); a.remove();
+    } catch (x) { if (j) j.close(); FT.aviso('Não consegui abrir o arquivo: ' + FT.textoErro(x), true); }
+    finally { botao.disabled = false; }
+  }
+
+  /* ---------- enviar e acompanhar ---------- */
+  async function abrirEnvio(d) {
+    st.doc = d; st.marcados = {}; st.envios = [];
+    $('#h-dc-envio').textContent = 'Enviar: ' + d.titulo;
+    $('#dc-envio-sub').textContent = d.pedir_ciencia ? 'Marque quem deve receber e crie os links. Depois envie um por um no WhatsApp: cada pessoa abre o documento e assina que está ciente.' : 'Marque quem deve receber e crie os links. Depois envie um por um no WhatsApp.';
+    $('#dc-envio-erro').textContent = '';
+    $('#dc-pessoas').innerHTML = '<p class="dc-sub">Carregando…</p>';
+    $('#dlg-dc-envio').showModal();
+    await recarregarEnvios();
+    if (!st.envios.length) livres().forEach(function (f) { st.marcados[f.id] = true; }); // primeiro envio: todos marcados
+    desenharEnvio();
+  }
+  async function recarregarEnvios() {
+    try { st.envios = await FT.store.documentos.envios(st.doc.id) || []; }
+    catch (x) { $('#dc-envio-erro').textContent = 'Não consegui carregar os envios: ' + FT.textoErro(x); st.envios = []; }
+  }
+  function envioDe(fid) { return st.envios.find(function (e) { return e.funcionario_id === fid; }); }
+  function livres() { return st.funcs.filter(function (f) { return !envioDe(f.id); }); }
+  function todosDoSetor(s) { const l = livres().filter(function (f) { return setorDe(f) === s; }); return l.length && l.every(function (f) { return st.marcados[f.id]; }); }
+  function proximo() { return st.envios.find(function (e) { return !e.enviado_em && func(e.funcionario_id); }); }
+
+  function desenharEnvio() {
+    const d = st.doc, env = st.envios;
+    const enviados = env.filter(function (e) { return e.enviado_em; }).length, vistos = env.filter(function (e) { return e.visto_em; }).length, cientes = env.filter(function (e) { return e.ciente_em; }).length;
+    $('#dc-envio-resumo').innerHTML = env.length
+      ? '<span><b>' + env.length + '</b> com link</span><span><b>' + enviados + '</b> enviados</span><span><b>' + vistos + '</b> abriram</span>' + (d.pedir_ciencia ? '<span><b>' + cientes + '</b> assinaram</span>' : '')
+      : '';
+    // grupos por setor
+    const grupos = {};
+    st.funcs.forEach(function (f) { (grupos[setorDe(f)] = grupos[setorDe(f)] || []).push(f); });
+    // funcionários que já receberam mas hoje estão inativos continuam aparecendo
+    env.forEach(function (e) { if (!func(e.funcionario_id)) (grupos['INATIVOS'] = grupos['INATIVOS'] || []).push({ id: e.funcionario_id, nome: e.nome || 'FUNCIONÁRIO INATIVO', inativo: true }); });
+    const setores = Object.keys(grupos).sort(function (a, b) { return a.localeCompare(b, 'pt-BR'); });
+    const nLivres = livres().length, nMarc = livres().filter(function (f) { return st.marcados[f.id]; }).length;
+    $('#dc-marcar').innerHTML = nLivres ? '<span>Marcar:</span><button type="button" class="link" data-marcar="__todos">Todos</button><button type="button" class="link" data-marcar="__nenhum">Nenhum</button>' +
+      setores.filter(function (s) { return livres().some(function (f) { return setorDe(f) === s; }); }).map(function (s) { return '<button type="button" class="dc-chip' + (todosDoSetor(s) ? ' on' : '') + '" data-marcar="' + esc(s) + '">' + esc(s) + '</button>'; }).join('') : '';
+    $('#dc-pessoas').innerHTML = setores.map(function (s) {
+      return '<section><h3>' + esc(s) + '</h3><ul>' + grupos[s].map(function (f) {
+        const e = envioDe(f.id);
+        if (!e) return '<li><label class="dc-pes"><input type="checkbox" data-marca="' + esc(f.id) + '"' + (st.marcados[f.id] ? ' checked' : '') + '><b>' + esc(f.nome) + '</b></label><span class="dc-st">sem link</span></li>';
+        const passos = e.ciente_em ? '<span class="chip-ok">✓ Assinou ' + dataHora(e.ciente_em) + '</span><small>código ' + esc(e.codigo || '') + '</small>'
+          : e.visto_em ? '<span class="chip-parcial">Abriu ' + dataCurta(e.visto_em) + (d.pedir_ciencia ? ' · falta assinar' : '') + '</span>'
+          : e.enviado_em ? '<span class="dc-st">Enviado ' + dataCurta(e.enviado_em) + ' · ainda não abriu</span>'
+          : '<span class="dc-st alerta">Link criado · falta enviar</span>';
+        return '<li><div class="dc-pes"><b>' + esc(f.nome) + '</b>' + passos + '</div>' +
+          (f.inativo ? '' : '<div class="dc-bts"><button type="button" class="link" data-copiar="' + esc(e.id) + '">Copiar link</button>' + FT.botaoWhats(f, 'data-envio="' + esc(e.id) + '"', e.ciente_em ? 'Reenviar' : e.enviado_em ? 'Enviar de novo' : 'Enviar') + '</div>') + '</li>';
+      }).join('') + '</ul></section>';
+    }).join('') || '<p class="dc-sub">Nenhum funcionário ativo cadastrado.</p>';
+    const g = $('#dc-gerar'); g.hidden = !nLivres; g.disabled = !nMarc;
+    g.textContent = nMarc ? 'Criar links para ' + nMarc + (nMarc === 1 ? ' marcado' : ' marcados') : 'Marque quem vai receber';
+    const p = proximo(), bp = $('#dc-proximo'), falta = st.envios.filter(function (e) { return !e.enviado_em && func(e.funcionario_id); }).length;
+    bp.hidden = !p;
+    if (p) bp.textContent = 'Enviar para ' + primeiroNome(func(p.funcionario_id).nome) + (falta > 1 ? ' (faltam ' + falta + ')' : '');
+  }
+
+  async function gerarLinks() {
+    const ids = livres().filter(function (f) { return st.marcados[f.id]; }).map(function (f) { return f.id; });
+    if (!ids.length) return;
+    const b = $('#dc-gerar'); b.disabled = true; b.textContent = 'Criando links…';
+    try {
+      await FT.store.documentos.criarEnvios(st.doc.id, ids);
+      st.marcados = {};
+      await recarregarEnvios();
+      $('#dc-envio-erro').textContent = '';
+      FT.aviso(ids.length + (ids.length === 1 ? ' link criado.' : ' links criados.') + ' Agora toque em "Enviar" em cada pessoa.');
+    } catch (x) { $('#dc-envio-erro').textContent = 'Não consegui criar os links: ' + FT.textoErro(x); }
+    desenharEnvio();
+  }
+
+  function texto(f, e) {
+    const d = st.doc;
+    let t = 'OLÁ, ' + primeiroNome(f.nome).toUpperCase() + '! A FORNERIA TOSCANA ENVIOU UM DOCUMENTO PARA VOCÊ: *' + d.titulo + '*.';
+    if (d.descricao) t += '\n\n' + d.descricao;
+    t += '\n\n' + (d.pedir_ciencia ? 'ABRA O LINK, LEIA COM ATENÇÃO E, NO FINAL, ASSINE COM O DEDO QUE ESTÁ CIENTE:' : 'ABRA PELO LINK:');
+    const oQue = d.categoria === 'MANUAL INTERNO' || /MANUAL/.test(d.titulo) ? 'DO MANUAL' : 'DO DOCUMENTO';
+    return t.toUpperCase() + '\n' + linkDoc(e.token) + '\n\n*É OBRIGATÓRIO RESPONDER ESTA MENSAGEM CONFIRMANDO O RECEBIMENTO ' + oQue + '.*';
+  }
+
+  async function enviar(envioId, trocar) {
+    const e = st.envios.find(function (x) { return x.id === envioId; }); if (!e) return;
+    const f = func(e.funcionario_id); if (!f) return;
+    const foi = await FT.enviarWhats(f, texto(f, e), trocar);
+    if (!$('#dlg-dc-envio').open) $('#dlg-dc-envio').showModal();
+    if (!foi) return;
+    try { await FT.store.documentos.marcarEnviado(e.id); e.enviado_em = new Date().toISOString(); }
+    catch (x) { console.error(x); }
+    // atualiza o celular salvo, se foi digitado agora
+    try { const fs = await FT.store.funcionarios.listar(); fs.forEach(function (n) { const v = func(n.id); if (v) v.telefone = n.telefone; }); } catch (x) { /* segue */ }
+    desenharEnvio();
+  }
+
+  let montado = false;
+  FT.telas.documentos = {
+    abrir: async function () {
+      if (!montado) { montado = true; montar(); }
+      await carregar();
+    }
+  };
+})();
+
 /* Forneria Toscana — Fila de espera
  * Anotar quem chegou (nome + pessoas), ver a ordem de chegada e o tempo de espera,
  * chamar o próximo (com aviso opcional no WhatsApp do cliente) e marcar se sentou ou desistiu. */
@@ -11805,7 +12187,7 @@ window.FT_CONFIG = {
   'use strict';
   const FT = window.FT;
   const $ = FT.$;
-  const TELAS = ['home', 'reservas', 'fila', 'indicadores', 'produtos', 'descontos', 'pagamento', 'folha', 'fechamento', 'escala', 'fluxo', 'dre', 'analise', 'est-contagem', 'est-produtos', 'est-notas', 'est-acerto', 'fichas', 'compras', 'cotacao', 'fornecedores', 'ponto', 'pastas', 'funcionarios', 'usuarios', 'importar'];
+  const TELAS = ['home', 'reservas', 'fila', 'indicadores', 'produtos', 'descontos', 'pagamento', 'folha', 'fechamento', 'escala', 'fluxo', 'dre', 'analise', 'est-contagem', 'est-produtos', 'est-notas', 'est-acerto', 'fichas', 'compras', 'cotacao', 'fornecedores', 'ponto', 'pastas', 'documentos', 'funcionarios', 'usuarios', 'importar'];
   let atual = null;
 
   async function abrirTela() {

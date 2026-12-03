@@ -411,7 +411,8 @@ window.FT_CONFIG = {
     NAO_ENCONTRADO: 'Documento não encontrado.',
     DOCUMENTO_ALTERADO: 'Este documento foi atualizado agora há pouco. Volte e abra de novo para ver a versão nova.',
     ASSINATURA_INVALIDA: 'Não consegui ler a sua assinatura. Toque em "Limpar" e assine de novo.',
-    TERMO_PENDENTE: 'Antes da primeira assinatura, leia e aceite o termo de adesão.'
+    TERMO_PENDENTE: 'Antes da primeira assinatura, leia e aceite o termo de adesão.',
+    LINK_INVALIDO: 'Este link não vale mais. Peça um link novo para a Forneria.'
   };
   let cred = null; // CPF e senha só enquanto a tela de holerites está aberta
 
@@ -677,8 +678,11 @@ window.FT_CONFIG = {
     } catch (e) { v.innerHTML = '<span class="carregando">Não consegui mostrar o PDF aqui. Toque em "Abrir em tela cheia".</span>'; }
   }
   function abrirTelaCheia() {
-    const blob = doc.bytes ? new Blob([doc.bytes], { type: 'application/pdf' }) : new Blob([doc.html], { type: 'text/html' });
-    const url = URL.createObjectURL(blob), j = window.open(url, '_blank');
+    const blob = doc.bytes ? new Blob([doc.bytes], { type: doc.mime || 'application/pdf' }) : new Blob([doc.html], { type: 'text/html' });
+    const url = URL.createObjectURL(blob);
+    if (doc.link && !/^(application\/pdf|image\/|text\/plain)/.test(doc.mime || '')) { const a = document.createElement('a'); a.href = url; a.download = doc.arquivo || 'documento'; document.body.appendChild(a); a.click(); a.remove(); return; }
+    const j = window.open(url, '_blank');
+    if (doc.link && !j) { location.href = url; return; }
     if (!j) { const a = document.createElement('a'); a.href = url; a.download = (doc.tipo === 'espelho' ? 'espelho_ponto_' : 'holerite_') + doc.mes + (doc.bytes ? '.pdf' : '.html'); document.body.appendChild(a); a.click(); a.remove(); }
   }
   function prepararAssinatura() {
@@ -694,6 +698,7 @@ window.FT_CONFIG = {
   }
   async function assinar(e) {
     e.preventDefault();
+    if (doc && doc.link) { assinarLink(); return; }
     if (!doc || !cred) { mostrar('tela-login'); return; }
     if (!lista.termo && !$('#doc-aceito').checked) { msg('#msg-doc', 'Marque que você leu e aceita o termo de adesão.', 'erro'); return; }
     if (!$('#doc-li').checked) { msg('#msg-doc', 'Marque que você leu o documento.', 'erro'); return; }
@@ -768,6 +773,63 @@ window.FT_CONFIG = {
     return { iniciar: iniciar, ajustar: ajustar, limpar: function () { tracos = []; comp = 0; atual = null; redesenhar(); }, temAssinatura: function () { return comp > 60; }, imagem: imagem };
   })();
 
+  /* ---------- DOCUMENTO ENVIADO PELO WHATSAPP (link só do funcionário, sem CPF/senha) ---------- */
+  let tokenLink = null;
+  async function abrirLink(token) {
+    tokenLink = token;
+    msg('#msg-login', 'Abrindo o documento…', 'info');
+    let r;
+    try { r = await rpc('doc_link_abrir', { p_token: token }); }
+    catch (x) { msg('#msg-login', 'Sem conexão com o sistema. Confira a internet e recarregue a página.', 'erro'); return; }
+    if (!r.ok) { msg('#msg-login', textoErro(r), 'erro'); return; }
+    msg('#msg-login', '');
+    const bytes = FT.base64Bytes(r.conteudo);
+    doc = { link: true, titulo: r.titulo, mime: r.mime || '', arquivo: r.arquivo_nome, bytes: bytes, hash: await FT.sha256(bytes), pedir: !!r.pedir_ciencia, ciente: r.ciente_em, codigo: r.codigo, nome: r.nome };
+    $('#doc-titulo').textContent = r.titulo;
+    $('#doc-sub').textContent = 'Para ' + String(r.nome || '').toUpperCase() + ' · ' + (r.categoria || '');
+    $('#doc-voltar').hidden = true; $('#doc-proximo').hidden = true;
+    $('#doc-inicio').textContent = 'Ir para o Portal do Colaborador';
+    $('#doc-abrir').textContent = /^(application\/pdf|image\/)/.test(doc.mime) ? 'Abrir em tela cheia' : 'Baixar o arquivo';
+    mostrar('tela-doc'); window.scrollTo(0, 0);
+    const v = $('#doc-visor');
+    if (/pdf/i.test(doc.mime) || /\.pdf$/i.test(r.arquivo_nome || '')) { v.innerHTML = '<span class="carregando">Carregando o PDF…</span>'; desenharPDF(v, bytes); }
+    else if (/^image\//.test(doc.mime)) { v.innerHTML = '<img alt="" style="width:100%;height:auto;display:block" src="' + URL.createObjectURL(new Blob([bytes], { type: doc.mime })) + '">'; }
+    else { v.innerHTML = '<span class="carregando">Este arquivo (' + FT.esc(r.arquivo_nome || '') + ') não abre aqui. Toque em "Baixar o arquivo" para ler.</span>'; }
+    mostrarCiencia();
+  }
+  function mostrarCiencia() {
+    const form = $('#doc-form'), ok = $('#doc-assinado');
+    if (!doc.pedir) { form.hidden = true; ok.hidden = true; return; }
+    if (doc.ciente) {
+      form.hidden = true; ok.hidden = false;
+      ok.innerHTML = '<b>✓ Leitura confirmada</b><span>Você assinou que está ciente em ' + FT.esc(dataHora(doc.ciente)) + (doc.codigo ? ' · código ' + FT.esc(doc.codigo) : '') + '.</span><small>A confirmação fica guardada na Forneria.</small>';
+      return;
+    }
+    ok.hidden = true; form.hidden = false;
+    form.querySelector('h2').textContent = 'Confirmar que li e estou ciente';
+    $('#doc-termo').hidden = true;
+    $('#doc-senha').closest('label').hidden = true;
+    $('#doc-li').checked = false;
+    $('#doc-li').parentNode.lastChild.textContent = ' Eu, ' + String(doc.nome || '').toUpperCase() + ', li este documento e estou ciente do seu conteúdo';
+    $('#btn-assinar').textContent = 'Assinar: li e estou ciente';
+    msg('#msg-doc', '');
+    pad.limpar(); requestAnimationFrame(pad.ajustar);
+  }
+  async function assinarLink() {
+    if (!$('#doc-li').checked) { msg('#msg-doc', 'Marque que você leu o documento.', 'erro'); return; }
+    if (!pad.temAssinatura()) { msg('#msg-doc', 'Faça a sua assinatura com o dedo no quadro.', 'erro'); return; }
+    const b = $('#btn-assinar'); b.disabled = true;
+    try {
+      msg('#msg-doc', 'Assinando…', 'info');
+      const r = await rpc('doc_link_ciencia', { p_token: tokenLink, p_hash: doc.hash, p_assinatura: pad.imagem(), p_user_agent: navigator.userAgent });
+      if (!r.ok) { msg('#msg-doc', textoErro(r), 'erro'); return; }
+      doc.ciente = r.ciente_em; doc.codigo = r.codigo;
+      mostrarCiencia();
+      $('#doc-assinado').scrollIntoView({ behavior: 'smooth', block: 'center' });
+    } catch (x) { msg('#msg-doc', 'Sem conexão com o sistema. Confira a internet e tente de novo.', 'erro'); }
+    finally { b.disabled = false; }
+  }
+
   async function rpc(nome, args) {
     const r = await sb.rpc(nome, args);
     if (r.error) throw r.error;
@@ -782,7 +844,7 @@ window.FT_CONFIG = {
     $('#btn-holerites').addEventListener('click', verHolerites);
     $('#hol-lista').addEventListener('click', function (e) { const b = e.target.closest('[data-tipo]'); if (b) abrirDocumento(b.dataset.mes, b.dataset.tipo, b); });
     $('#doc-voltar').addEventListener('click', voltarDocumentos);
-    $('#doc-inicio').addEventListener('click', voltarDocumentos);
+    $('#doc-inicio').addEventListener('click', function () { if (doc && doc.link) { location.href = location.pathname; return; } voltarDocumentos(); });
     $('#doc-proximo').addEventListener('click', function (e) { const x = proximoPendente(); if (x) abrirDocumento(x.mes, x.tipo, e.currentTarget); else voltarDocumentos(); });
     $('#doc-abrir').addEventListener('click', abrirTelaCheia);
     $('#doc-form').addEventListener('submit', assinar);
@@ -796,6 +858,10 @@ window.FT_CONFIG = {
     const cfg = window.FT_CONFIG || {};
     if (typeof supabase === 'undefined' || !cfg.SUPABASE_URL) { msg('#msg-login', 'Não consegui carregar o sistema. Confira a internet e recarregue a página.', 'erro'); $('#btn-entrar').disabled = true; return; }
     sb = supabase.createClient(cfg.SUPABASE_URL, cfg.SUPABASE_ANON_KEY, { auth: { persistSession: false, autoRefreshToken: false } });
+
+    // Link de documento enviado pelo WhatsApp (ponto.html?doc=…)
+    const tokenDoc = new URLSearchParams(location.search).get('doc');
+    if (tokenDoc) { mostrar('tela-login'); await abrirLink(tokenDoc.trim().toLowerCase()); return; }
 
     // Turno aberto neste celular? Volta direto para a tela de saída.
     const t = lerTurno();
