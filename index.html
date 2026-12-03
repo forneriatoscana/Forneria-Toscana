@@ -944,6 +944,10 @@ table.lista.vp-dias .num { min-width: 64px; }
 body.so-dre .menu nav, body.so-dre #dre-manual, body.so-dre #dre-taxas, body.so-dre #dre-comp { display: none !important; }
 body.so-dre .menu-pe::before { content: "Acesso somente à DRE"; font-weight: 600; color: var(--menu-ink); }
 
+/* ---------- acesso só a Reservas e Fila de espera ---------- */
+body.so-reservas .menu nav > :not(a[href="#reservas"]):not(a[href="#fila"]) { display: none !important; }
+body.so-reservas .menu-pe::before { content: "Acesso: Reservas e Fila de espera"; font-weight: 600; color: var(--menu-ink); }
+
 /* ---------- fila de espera ---------- */
 .fl-add { display: grid; grid-template-columns: minmax(0, 1.4fr) auto minmax(0, 1fr) minmax(0, 1fr) auto; gap: 12px; align-items: end; }
 .fl-add label, .fl-pes { display: grid; gap: 4px; font-size: 13px; font-weight: 600; color: var(--ink-2); }
@@ -11724,6 +11728,36 @@ window.FT_CONFIG = {
   };
 })();
 
+/* Forneria Toscana — acesso só a Reservas e Fila de espera: tudo passa por uma função do banco que confere usuário e senha */
+(function () {
+  'use strict';
+  const FT = window.FT;
+  FT.criarStoreReservas = function (sb, usuario, senha) {
+    async function acao(nome, dados) {
+      const r = await sb.rpc('reservas_acao', { p_usuario: usuario, p_senha: senha, p_acao: nome, p_dados: dados || {} });
+      if (r.error) throw r.error;
+      return r.data;
+    }
+    return {
+      reservas: {
+        listar: function (de, ate) { return acao('reservas_listar', { de: de, ate: ate }); },
+        salvar: function (r) { return acao('reservas_salvar', r); },
+        remover: function (id) { return acao('reservas_remover', { id: id }); }
+      },
+      fila: {
+        listar: function (dia) { return acao('fila_listar', { dia: dia }); },
+        salvar: function (r) { return acao('fila_salvar', r); }
+      },
+      funcionarios: { listar: function () { return acao('funcionarios'); } },
+      holerites: { salvarTelefone: function (fid, tel) { return acao('telefone_salvar', { id: fid, telefone: tel || null }); } },
+      config: {
+        ler: function (k) { return acao('config_ler', { chave: k }); },
+        salvar: function (k, v) { return acao('config_salvar', { chave: k, valor: v }); }
+      }
+    };
+  };
+})();
+
 /* Forneria Toscana — acesso só à DRE (consultoria): lê tudo de uma função do banco que confere usuário e senha */
 (function () {
   'use strict';
@@ -11778,6 +11812,7 @@ window.FT_CONFIG = {
     let nome = (location.hash || '').replace('#', '');
     if (TELAS.indexOf(nome) < 0) nome = 'home';
     if (FT.soDre) nome = 'dre'; // acesso da consultoria: só a DRE
+    if (FT.soReservas && nome !== 'reservas' && nome !== 'fila') nome = 'reservas'; // acesso só a Reservas e Fila
     if (atual && atual !== nome && FT.telas[atual] && FT.telas[atual].sair) FT.telas[atual].sair();
     atual = nome;
     TELAS.forEach(function (t) {
@@ -11826,13 +11861,27 @@ window.FT_CONFIG = {
     }
     const sb = supabase.createClient(cfg.SUPABASE_URL, cfg.SUPABASE_ANON_KEY);
     FT.store = FT.criarStoreSupabase(sb);
-    $('#btn-sair').addEventListener('click', async function () { if (!FT.soDre) await sb.auth.signOut(); location.hash = ''; location.reload(); });
+    $('#btn-sair').addEventListener('click', async function () { if (!FT.soDre && !FT.soReservas) await sb.auth.signOut(); location.hash = ''; location.reload(); });
     $('#form-login').addEventListener('submit', async function (e) {
       e.preventDefault();
       const msg = $('#login-msg'); msg.textContent = 'Entrando…';
       const login = $('#login-email').value.trim();
-      // usuário sem @ = acesso só à DRE (consultoria), conferido no banco
+      // usuário sem @ = acesso restrito (só DRE ou só Reservas/Fila), conferido no banco
       if (login.indexOf('@') < 0) {
+        let perfil = 'dre';
+        try {
+          const p = await sb.rpc('acesso_perfil', { p_usuario: login, p_senha: $('#login-senha').value });
+          if (!p.error) perfil = p.data;
+          else if (/acesso negado/i.test(FT.textoErro(p.error))) { msg.textContent = 'Usuário ou senha incorretos.'; return; }
+          // se a atualização 22 ainda não foi rodada, segue como antes (só DRE)
+        } catch (x) { /* idem */ }
+        if (perfil === 'reservas') {
+          FT.store = FT.criarStoreReservas(sb, login, $('#login-senha').value); FT.soReservas = true; msg.textContent = '';
+          document.body.classList.add('so-reservas');
+          $('#login').hidden = true; $('#app').hidden = false; $('#usuario').textContent = 'RESERVAS E FILA · ' + login.toUpperCase();
+          if (location.hash !== '#reservas' && location.hash !== '#fila') location.hash = '#reservas'; else abrirTela();
+          return;
+        }
         try {
           const st = FT.criarStoreDRE(sb, login, $('#login-senha').value);
           await st.preparar(new Date().getFullYear());
