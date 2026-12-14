@@ -945,7 +945,7 @@ body.so-dre .menu nav, body.so-dre #dre-manual, body.so-dre #dre-taxas, body.so-
 body.so-dre .menu-pe::before { content: "Acesso somente à DRE"; font-weight: 600; color: var(--menu-ink); }
 
 /* ---------- acesso só a Reservas e Fila de espera ---------- */
-body.so-reservas .menu nav > :not(a[href="#reservas"]):not(a[href="#fila"]) { display: none !important; }
+body.so-reservas .menu nav > :not(a[href="#reservas"]):not(a[href="#fila"]):not(a[href="#movimento"]) { display: none !important; }
 body.so-reservas .menu-pe::before { content: "Acesso: Reservas e Fila de espera"; font-weight: 600; color: var(--menu-ink); }
 
 /* ---------- fila de espera ---------- */
@@ -975,6 +975,36 @@ body.so-reservas .menu-pe::before { content: "Acesso: Reservas e Fila de espera"
 @media (max-width: 1000px) { .fl-add { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } .fl-nome, .fl-pes { grid-column: 1 / -1; } .fl-btn-add { grid-column: 1 / -1; } }
 @media (max-width: 600px) { .fl-add { grid-template-columns: minmax(0, 1fr); } .fl-item { grid-template-columns: 40px minmax(0, 1fr); } .fl-acoes { grid-column: 1 / -1; justify-content: stretch; } .fl-acoes .btn { flex: 1; } }
 
+
+/* ---------- movimento (histórico de reservas e fila) ---------- */
+.mv-tit { font-size: 13px; letter-spacing: .06em; color: var(--ink-3); margin: 8px 0 -4px; }
+.mv-tab tbody tr.mv-linha { cursor: pointer; }
+.mv-tab tbody tr.mv-linha:hover, .mv-tab tbody tr.aberto { background: var(--surface-2); }
+.mv-tab small { font-size: 11px; color: var(--ink-3); }
+.mv-seta { margin-left: 6px; color: var(--ink-3); font-size: 11px; }
+.mv-ruim { color: var(--ruim); font-weight: 700; }
+.mv-det > td { background: var(--surface-2); padding: 12px !important; }
+.mv-det-grade { display: grid; grid-template-columns: 1fr; gap: 16px; }
+.mv-det-grade h3 { margin: 0 0 6px; font-size: 13px; }
+.mv-det-grade table { background: var(--surface); }
+@media (max-width: 1000px) { .mv-det-grade { grid-template-columns: 1fr; } }
+.mv-grade { display: grid; grid-template-columns: 1.4fr 1fr; gap: 16px; }
+@media (max-width: 1000px) { .mv-grade { grid-template-columns: 1fr; } }
+.mv-vazio { color: var(--ink-3); font-size: 13.5px; margin: 6px 0; }
+.mv-horas { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.mv-horas li { display: grid; grid-template-columns: 36px 1fr 30px 70px; gap: 8px; align-items: center; font-size: 13px; }
+.mv-horas small { color: var(--ruim); font-size: 11px; }
+.mv-bar { height: 14px; background: var(--surface-2); border-radius: 4px; overflow: hidden; }
+.mv-bar i { display: block; height: 100%; background: var(--bar); border-radius: 4px; }
+
+/* ---------- reservas: situação ---------- */
+.rs-sit-bts { display: inline-flex; gap: 4px; white-space: nowrap; }
+.rs-sit { border: 1px solid var(--line); background: var(--surface); color: var(--ink-2); border-radius: 999px; padding: 3px 9px; font: 600 11.5px var(--f-body); cursor: pointer; }
+.rs-sit.on { background: var(--bom); border-color: var(--bom); color: #fff; }
+.rs-sit.nao.on { background: var(--ruim); border-color: var(--ruim); }
+.rs-cancelada td { color: var(--ink-3); }
+.rs-cancelada td b, .rs-cancelada .rs-obs { text-decoration: line-through; }
+.chip-ruim { display: inline-block; font-size: 10.5px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; background: var(--aviso-bg); color: var(--ruim); border-radius: 4px; padding: 1px 5px; }
 
 /* ---------- documentos ---------- */
 .dc-filtro { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; color: var(--ink-2); }
@@ -1189,6 +1219,7 @@ label.dc-pes { cursor: pointer; }
       <a class="menu-home" href="#home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5.5 9v11.5h13V9"/><path d="M10 20.5v-6h4v6"/></svg>Home</a>
       <a class="menu-home" href="#reservas"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4.5" width="18" height="16.5" rx="2"/><path d="M3 9.5h18M8 2.5v4M16 2.5v4"/><path d="M8.5 15l2.3 2.3 4.7-4.6"/></svg>Reservas</a>
       <a class="menu-home" href="#fila"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="7" r="2.3"/><circle cx="12" cy="7" r="2.3"/><circle cx="18" cy="7" r="2.3"/><path d="M2.5 15c.4-2.4 1.8-3.6 3.5-3.6s3.1 1.2 3.5 3.6M8.5 15c.4-2.4 1.8-3.6 3.5-3.6s3.1 1.2 3.5 3.6M14.5 15c.4-2.4 1.8-3.6 3.5-3.6s3.1 1.2 3.5 3.6"/><path d="M3 20h18"/></svg>Fila de espera</a>
+      <a class="menu-home" href="#movimento"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 20.5h17M6 17V11M10.5 17V7M15 17v-4M19.5 17V9"/></svg>Movimento</a>
       <div class="menu-grupo" data-grupo="dash">
         <button type="button" class="menu-tit" aria-expanded="false" aria-controls="mg-dash"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7.5" height="9" rx="1.5"/><rect x="13.5" y="3" width="7.5" height="5" rx="1.5"/><rect x="13.5" y="11" width="7.5" height="10" rx="1.5"/><rect x="3" y="15" width="7.5" height="6" rx="1.5"/></svg><span>Dashboard</span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
         <div class="menu-itens" id="mg-dash" hidden>
@@ -1324,6 +1355,7 @@ label.dc-pes { cursor: pointer; }
     </section>
 
     <section id="tela-reservas" class="tela" hidden></section>
+    <section id="tela-movimento" class="tela" hidden></section>
     <section id="tela-documentos" class="tela" hidden></section>
     <section id="tela-fila" class="tela" hidden></section>
     <section id="tela-produtos" class="tela" hidden></section>
@@ -3211,6 +3243,7 @@ window.FT_CONFIG = {
       vendasFormas: async function (ano) { return ok(sb.from('vw_vendas_formas_mes').select('mes,forma,valor,pedidos').gte('mes', ano + '-01').lte('mes', ano + '-12')); },
       fila: {
         listar: async function (dia) { return ok(sb.from('fila_espera').select('*').eq('dia', dia).order('chegada')); },
+        periodo: async function (de, ate) { return ok(sb.from('fila_espera').select('*').gte('dia', de).lte('dia', ate).order('dia').order('chegada').limit(10000)); },
         salvar: async function (r) {
           const d = Object.assign({}, r); delete d.id;
           if (r.id) return ok(sb.from('fila_espera').update(d).eq('id', r.id).select());
@@ -3221,10 +3254,11 @@ window.FT_CONFIG = {
         listar: async function (de, ate) { return ok(sb.from('reservas').select('*').gte('data', de).lte('data', ate).order('data').order('hora', { nullsFirst: false }).limit(2000)); },
         salvar: async function (r) {
           const d = { data: r.data, hora: r.hora || null, nome: r.nome, pessoas: r.pessoas, telefone: r.telefone || null, observacao: r.observacao || null, atualizado_em: new Date().toISOString() };
+          if (r.situacao) d.situacao = r.situacao;
           if (r.id) return ok(sb.from('reservas').update(d).eq('id', r.id).select());
           return ok(sb.from('reservas').insert(d).select());
         },
-        remover: async function (id) { return ok(sb.from('reservas').delete().eq('id', id)); }
+        remover: async function (id) { return ok(sb.from('reservas').update({ situacao: 'cancelada', atualizado_em: new Date().toISOString() }).eq('id', id)); }
       },
       documentos: {
         listar: async function () { return ok(sb.from('vw_documentos').select('*').order('criado_em', { ascending: false })); },
@@ -3499,6 +3533,7 @@ window.FT_CONFIG = {
       vendasFormas: function () { return espera(clonar(db.formas || [])); },
       fila: {
         listar: function (dia) { db.fila = db.fila || []; return espera(db.fila.filter(function (r) { return r.dia === dia; }).map(clonar)); },
+        periodo: function (de, ate) { db.fila = db.fila || []; return espera(db.fila.filter(function (r) { return r.dia >= de && r.dia <= ate; }).map(clonar)); },
         salvar: function (r) {
           db.fila = db.fila || [];
           if (r.id) { const x = db.fila.find(function (y) { return y.id === r.id; }); if (x) Object.assign(x, clonar(r)); return espera([clonar(x)]); }
@@ -3514,7 +3549,7 @@ window.FT_CONFIG = {
           else { x.id = 'rs' + (seq++); db.reservas.push(x); }
           return espera([clonar(x)]);
         },
-        remover: function (id) { db.reservas = (db.reservas || []).filter(function (r) { return r.id !== id; }); return espera(null); }
+        remover: function (id) { const x = (db.reservas || []).find(function (r) { return r.id === id; }); if (x) x.situacao = 'cancelada'; return espera(null); }
       },
       documentos: {
         listar: function () {
@@ -10641,9 +10676,11 @@ window.FT_CONFIG = {
   function nomeMes(chave) { return window.FTIndicadores ? window.FTIndicadores.nomeMes(chave) : chave; }
   function ordenar(a, b) { return a.data < b.data ? -1 : a.data > b.data ? 1 : (hora(a.hora) || '99') < (hora(b.hora) || '99') ? -1 : (hora(a.hora) || '99') > (hora(b.hora) || '99') ? 1 : (a.nome < b.nome ? -1 : 1); }
   function func(id) { return st.funcs.find(function (f) { return f.id === id; }); }
+  const SITUACOES = { confirmada: 'Confirmada', compareceu: 'Compareceu', nao_veio: 'Não compareceu', cancelada: 'Cancelada' };
+  function valida(r) { return r.situacao !== 'cancelada'; }
 
   function textoDia(data) {
-    const rs = st.lista.filter(function (r) { return r.data === data; }).sort(ordenar);
+    const rs = st.lista.filter(function (r) { return r.data === data && valida(r); }).sort(ordenar);
     const tot = rs.reduce(function (t, r) { return t + (+r.pessoas || 0); }, 0);
     let t = '*RESERVAS · ' + FT.DIAS[FT.diaSemana(data)].toUpperCase() + ' ' + FT.ddmmaaaa(data) + '*\n';
     t += rs.length + ' reserva' + (rs.length === 1 ? '' : 's') + ' · ' + pessoasTxt(tot) + '\n';
@@ -10657,7 +10694,7 @@ window.FT_CONFIG = {
   function montar() {
     $('#tela-reservas').innerHTML =
       '<div class="cab-tela"><div><h1>Reservas</h1><p>Todas as reservas da casa. Em cada dia, envie a lista pelo WhatsApp para o líder do salão, da pizzaria, do bar e para o caixa.</p></div>' +
-      '<div class="acoes-linha"><button type="button" class="btn btn-sec" id="rs-destinos">Quem recebe no WhatsApp</button><button type="button" class="btn" id="rs-nova">+ Nova reserva</button></div></div>' +
+      '<div class="acoes-linha"><a class="btn btn-sec" href="#movimento">Histórico do movimento</a><button type="button" class="btn btn-sec" id="rs-destinos">Quem recebe no WhatsApp</button><button type="button" class="btn" id="rs-nova">+ Nova reserva</button></div></div>' +
       '<div class="kpis kpis-4" id="rs-kpis"></div>' +
       '<div class="barra"><div class="segmentado" role="group" aria-label="Visão" id="rs-visao"><button type="button" data-v="proximas" aria-pressed="true">Próximas</button><button type="button" data-v="mes" aria-pressed="false">Por mês</button></div>' +
       '<div class="nav-semana" id="rs-navmes" hidden><button type="button" class="btn-icone" id="rs-ant" aria-label="Mês anterior">‹</button><div class="nav-semana-t"><span>Mês</span><b id="rs-rotulo"></b></div><button type="button" class="btn-icone" id="rs-prox" aria-label="Próximo mês">›</button></div>' +
@@ -10670,8 +10707,9 @@ window.FT_CONFIG = {
       '<div class="grade2"><label for="rs-data">Data<input type="date" id="rs-data" required></label><label for="rs-hora">Horário (opcional)<input type="time" id="rs-hora"></label></div>' +
       '<div class="grade2"><label for="rs-pessoas">Quantidade de pessoas<input type="number" id="rs-pessoas" min="1" step="1" inputmode="numeric" required></label><label for="rs-tel">Telefone do cliente (opcional)<input id="rs-tel" inputmode="tel" autocomplete="off"></label></div>' +
       '<label for="rs-obs">Observação<textarea id="rs-obs" rows="3" placeholder="Aniversário, mesa na varanda, cadeirão, restrição alimentar…"></textarea></label>' +
+      '<label for="rs-situacao" id="rs-sit-rot" hidden>Situação<select id="rs-situacao">' + Object.keys(SITUACOES).map(function (k) { return '<option value="' + k + '">' + SITUACOES[k] + '</option>'; }).join('') + '</select></label>' +
       '<p class="erro-form" id="rs-erro" role="alert"></p>' +
-      '<div class="dlg-acoes"><button type="button" class="btn btn-perigo" id="rs-excluir" hidden>Excluir reserva</button><span class="espaco"></span><button type="button" class="btn btn-sec" id="rs-cancelar">Cancelar</button><button type="submit" class="btn" id="rs-salvar">Salvar</button></div></form></dialog>' +
+      '<div class="dlg-acoes"><button type="button" class="btn btn-perigo" id="rs-excluir" hidden>Cancelar reserva</button><span class="espaco"></span><button type="button" class="btn btn-sec" id="rs-cancelar">Voltar</button><button type="submit" class="btn" id="rs-salvar">Salvar</button></div></form></dialog>' +
       // diálogo de quem recebe
       '<dialog id="dlg-rs-dest" aria-labelledby="h-rs-dest"><form class="dlg form" id="rs-dest-form" novalidate><h2 id="h-rs-dest">Quem recebe as reservas</h2>' +
       '<p>Escolha uma pessoa para cada função. O celular fica no cadastro do funcionário: se ainda não tiver, o sistema pede uma vez no primeiro envio.</p>' +
@@ -10695,6 +10733,7 @@ window.FT_CONFIG = {
     $('#rs-busca').addEventListener('input', desenhar);
     $('#rs-dias').addEventListener('click', function (e) {
       const ed = e.target.closest('[data-editar]'); if (ed) { abrirReserva(st.lista.find(function (r) { return r.id === ed.dataset.editar; })); return; }
+      const si = e.target.closest('[data-sit]'); if (si) { marcarSituacao(si.dataset.id, si.dataset.sit, si); return; }
       const en = e.target.closest('[data-enviar]'); if (en) { abrirEnvio(en.dataset.enviar); return; }
       const nv = e.target.closest('[data-nova]'); if (nv) abrirReserva({ data: nv.dataset.nova });
     });
@@ -10735,12 +10774,13 @@ window.FT_CONFIG = {
 
   function desenhar() {
     const hoje = FT.hoje(), sete = FT.somaDias(hoje, 6);
-    const doDia = st.lista.filter(function (r) { return r.data === hoje; });
-    const semana = st.lista.filter(function (r) { return r.data >= hoje && r.data <= sete; });
+    const validas = st.lista.filter(valida), canc = st.lista.length - validas.length;
+    const doDia = validas.filter(function (r) { return r.data === hoje; });
+    const semana = validas.filter(function (r) { return r.data >= hoje && r.data <= sete; });
     const soma = function (l) { return l.reduce(function (t, r) { return t + (+r.pessoas || 0); }, 0); };
     const kp = st.visao === 'mes'
-      ? [['Reservas no mês', st.lista.length, nomeMes(st.mes)], ['Pessoas no mês', soma(st.lista), 'somando todas as reservas'],
-         ['Dias com reserva', new Set(st.lista.map(function (r) { return r.data; })).size, 'no mês'], ['Média por reserva', st.lista.length ? (soma(st.lista) / st.lista.length).toLocaleString('pt-BR', { maximumFractionDigits: 1 }) : '0', 'pessoas']]
+      ? [['Reservas no mês', validas.length, canc ? canc + ' cancelada' + (canc === 1 ? '' : 's') + ' fora da conta' : nomeMes(st.mes)], ['Pessoas no mês', soma(validas), 'somando as reservas'],
+         ['Dias com reserva', new Set(validas.map(function (r) { return r.data; })).size, 'no mês'], ['Média por reserva', validas.length ? (soma(validas) / validas.length).toLocaleString('pt-BR', { maximumFractionDigits: 1 }) : '0', 'pessoas']]
       : [['Reservas hoje', doDia.length, FT.DIAS[FT.diaSemana(hoje)] + ' ' + FT.ddmm(hoje)], ['Pessoas hoje', soma(doDia), 'somando as reservas de hoje'],
          ['Próximos 7 dias', semana.length, 'reservas até ' + FT.ddmm(sete)], ['Pessoas em 7 dias', soma(semana), 'reservadas']];
     $('#rs-kpis').innerHTML = kp.map(function (k) { return '<article class="kpi"><h3>' + esc(k[0]) + '</h3><p class="kpi-v">' + esc(String(k[1])) + '</p><p class="kpi-s">' + esc(k[2]) + '</p></article>'; }).join('');
@@ -10755,7 +10795,7 @@ window.FT_CONFIG = {
       return;
     }
     $('#rs-dias').innerHTML = datas.map(function (d) {
-      const rs = dias[d], tot = soma(rs), ds = FT.diaSemana(d);
+      const rs = dias[d], rv = rs.filter(valida), tot = soma(rv), ds = FT.diaSemana(d), nc = rs.length - rv.length;
       const env = st.envios[d] || {}, txt = textoDia(d);
       const enviados = PAPEIS.filter(function (p) { return env[p.id]; });
       const mudou = enviados.some(function (p) { return env[p.id].texto !== txt; });
@@ -10764,12 +10804,18 @@ window.FT_CONFIG = {
         : '<span class="chip-ok">Enviado ' + enviados.length + '/4</span>';
       return '<section class="painel rs-dia' + (d === hoje ? ' rs-hoje' : '') + (d < hoje ? ' rs-passado' : '') + '">' +
         '<header class="rs-dia-cab"><div><h2>' + (d === hoje ? 'Hoje · ' : '') + esc(FT.DIAS[ds]) + ' ' + FT.ddmmaaaa(d) + '</h2>' +
-        '<p>' + rs.length + ' reserva' + (rs.length === 1 ? '' : 's') + ' · <b>' + pessoasTxt(tot) + '</b> ' + estado + '</p></div>' +
+        '<p>' + rv.length + ' reserva' + (rv.length === 1 ? '' : 's') + ' · <b>' + pessoasTxt(tot) + '</b>' + (nc ? ' · ' + nc + ' cancelada' + (nc === 1 ? '' : 's') : '') + ' ' + estado + '</p></div>' +
         '<div class="acoes-linha"><button type="button" class="btn btn-sec btn-p" data-nova="' + d + '">+ Reserva neste dia</button><button type="button" class="btn btn-p btn-whats" data-enviar="' + d + '">Enviar no WhatsApp</button></div></header>' +
-        '<div class="rolagem"><table class="lista rs-tab"><thead><tr><th>Horário</th><th>Nome</th><th class="num">Pessoas</th><th>Observação</th><th></th></tr></thead><tbody>' +
+        '<div class="rolagem"><table class="lista rs-tab"><thead><tr><th>Horário</th><th>Nome</th><th class="num">Pessoas</th><th>Observação</th><th>Situação</th><th></th></tr></thead><tbody>' +
         rs.map(function (r) {
-          return '<tr><td>' + (hora(r.hora) || '<span class="rs-sem">—</span>') + '</td><td><b>' + esc(r.nome) + '</b>' + (r.telefone ? '<small>' + esc(FT.telFormatado(r.telefone)) + '</small>' : '') + '</td>' +
+          const sit = r.situacao || 'confirmada', jaFoi = d <= hoje;
+          const chip = sit === 'compareceu' ? '<span class="chip-ok">Compareceu</span>' : sit === 'nao_veio' ? '<span class="chip-ruim">Não compareceu</span>' : sit === 'cancelada' ? '<span class="chip-ruim">Cancelada</span>' : '';
+          const marcar = sit === 'cancelada' || !jaFoi ? '' : '<span class="rs-sit-bts">' +
+            '<button type="button" class="rs-sit' + (sit === 'compareceu' ? ' on' : '') + '" data-sit="' + (sit === 'compareceu' ? 'confirmada' : 'compareceu') + '" data-id="' + esc(r.id) + '" title="Compareceu">✓ Veio</button>' +
+            '<button type="button" class="rs-sit nao' + (sit === 'nao_veio' ? ' on' : '') + '" data-sit="' + (sit === 'nao_veio' ? 'confirmada' : 'nao_veio') + '" data-id="' + esc(r.id) + '" title="Não compareceu">✗ Não veio</button></span>';
+          return '<tr' + (sit === 'cancelada' ? ' class="rs-cancelada"' : '') + '><td>' + (hora(r.hora) || '<span class="rs-sem">—</span>') + '</td><td><b>' + esc(r.nome) + '</b>' + (r.telefone ? '<small>' + esc(FT.telFormatado(r.telefone)) + '</small>' : '') + '</td>' +
             '<td class="num"><b>' + (+r.pessoas || 0) + '</b></td><td class="rs-obs">' + esc(r.observacao || '') + '</td>' +
+            '<td class="rs-sit-cel">' + (marcar || chip) + '</td>' +
             '<td class="num"><button type="button" class="btn btn-sec btn-p" data-editar="' + esc(r.id) + '">Editar</button></td></tr>';
         }).join('') + '</tbody></table></div></section>';
     }).join('');
@@ -10784,8 +10830,10 @@ window.FT_CONFIG = {
     $('#rs-pessoas').value = r && r.pessoas || '';
     $('#rs-tel').value = r && r.telefone ? FT.telFormatado(r.telefone) : '';
     $('#rs-obs').value = r && r.observacao || '';
+    $('#rs-situacao').value = r && r.situacao || 'confirmada';
+    $('#rs-sit-rot').hidden = !st.editando;
     $('#rs-erro').textContent = '';
-    $('#rs-excluir').hidden = !st.editando;
+    $('#rs-excluir').hidden = !st.editando || (r.situacao === 'cancelada');
     $('#dlg-reserva').showModal();
     (r && r.data && !st.editando ? $('#rs-nome') : $('#rs-nome')).focus();
   }
@@ -10799,7 +10847,7 @@ window.FT_CONFIG = {
     if (!(pessoas > 0)) { $('#rs-erro').textContent = 'Digite a quantidade de pessoas.'; $('#rs-pessoas').focus(); return; }
     if (tel && !FT.telValido(tel)) { $('#rs-erro').textContent = 'Telefone do cliente com DDD (10 ou 11 números), ou deixe em branco.'; $('#rs-tel').focus(); return; }
     const reg = { data: data, hora: $('#rs-hora').value || null, nome: nome, pessoas: pessoas, telefone: tel || null, observacao: MAIUSC($('#rs-obs').value) || null };
-    if (st.editando) reg.id = st.editando.id;
+    if (st.editando) { reg.id = st.editando.id; reg.situacao = $('#rs-situacao').value; }
     const b = $('#rs-salvar'); b.disabled = true;
     try {
       await FT.store.reservas.salvar(reg);
@@ -10813,9 +10861,16 @@ window.FT_CONFIG = {
 
   async function excluirReserva() {
     const r = st.editando; if (!r) return;
-    if (!confirm('Excluir a reserva de ' + r.nome + ' (' + FT.ddmm(r.data) + ')?')) return;
-    try { await FT.store.reservas.remover(r.id); $('#dlg-reserva').close(); FT.aviso('Reserva excluída.'); await carregar(); }
-    catch (x) { $('#rs-erro').textContent = 'Não consegui excluir: ' + FT.textoErro(x); }
+    if (!confirm('Cancelar a reserva de ' + r.nome + ' (' + FT.ddmm(r.data) + ')? Ela sai da lista do WhatsApp, mas fica guardada no histórico.')) return;
+    try { await FT.store.reservas.remover(r.id); $('#dlg-reserva').close(); FT.aviso('Reserva de ' + r.nome + ' cancelada.'); await carregar(); }
+    catch (x) { $('#rs-erro').textContent = 'Não consegui cancelar: ' + FT.textoErro(x); }
+  }
+
+  async function marcarSituacao(id, sit, botao) {
+    const r = st.lista.find(function (x) { return x.id === id; }); if (!r) return;
+    botao.disabled = true;
+    try { await FT.store.reservas.salvar(Object.assign({}, r, { situacao: sit })); r.situacao = sit; desenhar(); }
+    catch (x) { botao.disabled = false; FT.aviso('Não consegui marcar: ' + FT.textoErro(x), true); }
   }
 
   function abrirDestinos() {
@@ -11178,6 +11233,199 @@ window.FT_CONFIG = {
   };
 })();
 
+/* Forneria Toscana — Movimento (histórico de reservas e fila de espera)
+ * Tudo o que foi registrado nas telas Reservas e Fila de espera, por mês: totais, dia a dia
+ * (com o detalhe de cada dia), por dia da semana e por horário de chegada na fila. */
+(function () {
+  'use strict';
+  const FT = window.FT, $ = FT.$, esc = FT.esc;
+  const st = { mes: null, reservas: [], fila: [], aberto: null };
+
+  function somaMes(chave, n) { const p = chave.split('-').map(Number); const d = new Date(p[0], p[1] - 1 + n, 1, 12); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0'); }
+  function fimMes(chave) { const p = chave.split('-').map(Number); return FT.iso(new Date(p[0], p[1], 0, 12)); }
+  function nomeMes(chave) { return window.FTIndicadores ? window.FTIndicadores.nomeMes(chave) : chave; }
+  function min(de, ate) { return Math.max(0, Math.round((new Date(ate) - new Date(de)) / 60000)); }
+  function tempo(m) { if (m == null) return '—'; m = Math.round(m); return m < 60 ? m + ' min' : Math.floor(m / 60) + 'h' + String(m % 60).padStart(2, '0'); }
+  function hhmm(t) { if (!t) return ''; const d = new Date(t); return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); }
+  function hora(h) { return h ? String(h).slice(0, 5) : ''; }
+  function soma(l) { return l.reduce(function (t, r) { return t + (+r.pessoas || 0); }, 0); }
+  function pct(a, b) { return b ? Math.round(a / b * 100) + '%' : '—'; }
+  function media(l) { return l.length ? l.reduce(function (t, v) { return t + v; }, 0) / l.length : null; }
+  // espera = da chegada até ser chamado (ou até sentar, se sentou sem ser chamado)
+  function espera(r) { const fim = r.chamado_em || (r.status === 'sentou' ? r.finalizado_em : null); return fim ? min(r.chegada, fim) : null; }
+  // hora de chegada pela noite (0h–4h contam depois das 23h)
+  function horaChegada(r) { return new Date(r.chegada).getHours(); }
+  const SIT = { confirmada: 'Sem marcação', compareceu: 'Compareceu', nao_veio: 'Não compareceu', cancelada: 'Cancelada' };
+  const ST_FILA = { aguardando: 'Ficou aguardando', chamado: 'Chamado', sentou: 'Sentou', desistiu: 'Desistiu' };
+
+  function montar() {
+    $('#tela-movimento').innerHTML =
+      '<div class="cab-tela"><div><h1>Movimento</h1><p>Histórico de tudo o que foi registrado nas reservas e na fila de espera: quantas pessoas vieram, quanto esperaram, quem desistiu e os dias e horários de mais movimento.</p></div>' +
+      '<div class="acoes-linha"><a class="btn btn-sec" href="#reservas">Reservas</a><a class="btn btn-sec" href="#fila">Fila de espera</a><button type="button" class="btn btn-sec" id="mv-excel">Baixar Excel</button></div></div>' +
+      '<div class="barra"><div class="nav-semana"><button type="button" class="btn-icone" id="mv-ant" aria-label="Mês anterior">‹</button><div class="nav-semana-t"><span>Mês</span><b id="mv-rotulo"></b></div><button type="button" class="btn-icone" id="mv-prox" aria-label="Próximo mês">›</button></div></div>' +
+      '<div id="mv-aviso" class="msg erro" hidden></div>' +
+      '<h2 class="mv-tit">Geral</h2><div class="kpis kpis-4" id="mv-kpis-geral"></div>' +
+      '<h2 class="mv-tit">Reservas</h2><div class="kpis kpis-4" id="mv-kpis-res"></div>' +
+      '<h2 class="mv-tit">Fila de espera</h2><div class="kpis kpis-4" id="mv-kpis-fila"></div>' +
+      '<section class="painel"><div class="cab-secao"><h2>Dia a dia</h2><p>Toque em um dia para ver cada reserva e cada cliente da fila</p></div><div class="rolagem" id="mv-dias"></div></section>' +
+      '<div class="mv-grade">' +
+      '<section class="painel"><div class="cab-secao"><h2>Por dia da semana</h2><p>Média por dia que a casa abriu</p></div><div class="rolagem" id="mv-semana"></div></section>' +
+      '<section class="painel"><div class="cab-secao"><h2>Chegada na fila por horário</h2><p>Grupos que entraram na fila em cada hora</p></div><div id="mv-horas"></div></section>' +
+      '</div>';
+    $('#mv-ant').addEventListener('click', function () { st.mes = somaMes(st.mes, -1); st.aberto = null; carregar(); });
+    $('#mv-prox').addEventListener('click', function () { st.mes = somaMes(st.mes, 1); st.aberto = null; carregar(); });
+    $('#mv-excel').addEventListener('click', excel);
+    $('#mv-dias').addEventListener('click', function (e) {
+      const tr = e.target.closest('[data-dia]'); if (!tr) return;
+      st.aberto = st.aberto === tr.dataset.dia ? null : tr.dataset.dia; desenharDias();
+    });
+  }
+
+  async function carregar() {
+    $('#mv-rotulo').textContent = nomeMes(st.mes).toUpperCase();
+    const de = st.mes + '-01', ate = fimMes(st.mes);
+    $('#mv-aviso').hidden = true;
+    const r = await Promise.allSettled([FT.store.reservas.listar(de, ate), FT.store.fila.periodo(de, ate)]);
+    st.reservas = r[0].status === 'fulfilled' ? r[0].value || [] : [];
+    st.fila = r[1].status === 'fulfilled' ? r[1].value || [] : [];
+    const erros = r.filter(function (x) { return x.status === 'rejected'; }).map(function (x) { return FT.textoErro(x.reason); });
+    if (erros.length) { $('#mv-aviso').hidden = false; $('#mv-aviso').textContent = 'Não consegui carregar tudo: ' + erros.join(' · '); }
+    desenhar();
+  }
+
+  function resumo(res, fila) {
+    const rv = res.filter(function (r) { return r.situacao !== 'cancelada'; });
+    const veio = rv.filter(function (r) { return r.situacao === 'compareceu'; });
+    const naoVeio = rv.filter(function (r) { return r.situacao === 'nao_veio'; });
+    const semMarca = rv.filter(function (r) { return !r.situacao || r.situacao === 'confirmada'; });
+    const sent = fila.filter(function (r) { return r.status === 'sentou'; });
+    const desist = fila.filter(function (r) { return r.status === 'desistiu'; });
+    const esperas = sent.map(espera).filter(function (v) { return v != null; });
+    const horas = {}; fila.forEach(function (r) { const h = horaChegada(r); horas[h] = (horas[h] || 0) + 1; });
+    const pico = Object.keys(horas).sort(function (a, b) { return horas[b] - horas[a] || a - b; })[0];
+    return {
+      reservas: rv.length, resPessoas: soma(rv), canceladas: res.length - rv.length,
+      veio: veio.length, veioPessoas: soma(veio), naoVeio: naoVeio.length, naoVeioPessoas: soma(naoVeio), semMarca: semMarca.length, semMarcaPessoas: soma(semMarca),
+      fila: fila.length, filaPessoas: soma(fila), sentou: sent.length, sentouPessoas: soma(sent), desistiu: desist.length, desistiuPessoas: soma(desist),
+      esperaMedia: media(esperas), esperaMaior: esperas.length ? Math.max.apply(null, esperas) : null,
+      pico: pico == null ? null : +pico,
+      // pessoas recebidas = reservas que vieram (ou sem marcação) + fila que sentou
+      recebidas: soma(veio) + soma(semMarca) + soma(sent)
+    };
+  }
+
+  function kpis(sel, l) { $(sel).innerHTML = l.map(function (k) { return '<article class="kpi' + (k[3] ? ' kpi-alerta' : '') + '"><h3>' + esc(k[0]) + '</h3><p class="kpi-v">' + esc(String(k[1])) + '</p><p class="kpi-s">' + esc(k[2]) + '</p></article>'; }).join(''); }
+
+  function porDia() {
+    const dias = {};
+    st.reservas.forEach(function (r) { (dias[r.data] = dias[r.data] || { res: [], fila: [] }).res.push(r); });
+    st.fila.forEach(function (r) { (dias[r.dia] = dias[r.dia] || { res: [], fila: [] }).fila.push(r); });
+    return dias;
+  }
+
+  function desenhar() {
+    const t = resumo(st.reservas, st.fila), dias = porDia(), nDias = Object.keys(dias).length;
+    kpis('#mv-kpis-geral', [
+      ['Pessoas recebidas', t.recebidas, 'reservas + fila que sentou'],
+      ['Dias com movimento', nDias, 'com reserva ou fila registrada'],
+      ['Média por dia', nDias ? Math.round(t.recebidas / nDias) : 0, 'pessoas recebidas'],
+      ['Horário de pico da fila', t.pico == null ? '—' : String(t.pico).padStart(2, '0') + 'h', t.pico == null ? 'sem fila no mês' : 'hora com mais chegadas']
+    ]);
+    kpis('#mv-kpis-res', [
+      ['Reservas', t.reservas, t.resPessoas + ' pessoas reservadas'],
+      ['Compareceram', t.veio, t.veioPessoas + ' pessoas' + (t.semMarca ? ' · ' + t.semMarca + ' sem marcação' : '')],
+      ['Não compareceram', t.naoVeio, t.naoVeio ? t.naoVeioPessoas + ' pessoas · ' + pct(t.naoVeio, t.veio + t.naoVeio) + ' das marcadas' : 'nenhuma falta marcada', t.naoVeio > 0],
+      ['Canceladas', t.canceladas, 'fora da conta de reservas']
+    ]);
+    kpis('#mv-kpis-fila', [
+      ['Grupos na fila', t.fila, t.filaPessoas + ' pessoas'],
+      ['Sentaram', t.sentou, t.sentouPessoas + ' pessoas · ' + pct(t.sentou, t.fila) + ' dos grupos'],
+      ['Desistiram', t.desistiu, t.desistiu ? t.desistiuPessoas + ' pessoas · ' + pct(t.desistiu, t.fila) + ' dos grupos' : 'nenhuma desistência', t.desistiu > 0],
+      ['Espera média', tempo(t.esperaMedia), t.esperaMaior == null ? 'até ser chamado' : 'maior espera: ' + tempo(t.esperaMaior), t.esperaMedia >= 30]
+    ]);
+    desenharDias(); desenharSemana(dias); desenharHoras();
+  }
+
+  function desenharDias() {
+    const dias = porDia(), datas = Object.keys(dias).sort().reverse();
+    if (!datas.length) { $('#mv-dias').innerHTML = '<p class="mv-vazio">Nenhuma reserva nem fila registrada em ' + esc(nomeMes(st.mes).toLowerCase()) + '.</p>'; return; }
+    $('#mv-dias').innerHTML = '<table class="lista mv-tab"><thead><tr><th>Dia</th><th class="num">Reservas</th><th class="num">Pessoas</th><th class="num">Não vieram</th><th class="num">Fila (grupos)</th><th class="num">Pessoas</th><th class="num">Sentaram</th><th class="num">Desistiram</th><th class="num">Espera média</th><th class="num">Maior espera</th><th class="num">Recebidas</th></tr></thead><tbody>' +
+      datas.map(function (d) {
+        const x = dias[d], t = resumo(x.res, x.fila), ab = st.aberto === d;
+        let h = '<tr class="mv-linha' + (ab ? ' aberto' : '') + '" data-dia="' + d + '" tabindex="0"><td><b>' + esc(FT.DIAS[FT.diaSemana(d)].slice(0, 3)) + ' ' + FT.ddmm(d) + '</b><span class="mv-seta">' + (ab ? '▾' : '▸') + '</span></td>' +
+          '<td class="num">' + t.reservas + (t.canceladas ? '<small> +' + t.canceladas + ' canc.</small>' : '') + '</td><td class="num">' + t.resPessoas + '</td><td class="num' + (t.naoVeio ? ' mv-ruim' : '') + '">' + (t.naoVeio || '') + '</td>' +
+          '<td class="num">' + (t.fila || '') + '</td><td class="num">' + (t.fila ? t.filaPessoas : '') + '</td><td class="num">' + (t.fila ? t.sentou : '') + '</td><td class="num' + (t.desistiu ? ' mv-ruim' : '') + '">' + (t.desistiu || '') + '</td>' +
+          '<td class="num">' + (t.esperaMedia == null ? '' : tempo(t.esperaMedia)) + '</td><td class="num">' + (t.esperaMaior == null ? '' : tempo(t.esperaMaior)) + '</td><td class="num"><b>' + t.recebidas + '</b></td></tr>';
+        if (ab) h += '<tr class="mv-det"><td colspan="11">' + detalhe(x) + '</td></tr>';
+        return h;
+      }).join('') + '</tbody></table>';
+  }
+
+  function detalhe(x) {
+    const res = x.res.slice().sort(function (a, b) { return (hora(a.hora) || '99') < (hora(b.hora) || '99') ? -1 : 1; });
+    const fila = x.fila.slice().sort(function (a, b) { return a.chegada < b.chegada ? -1 : 1; });
+    return '<div class="mv-det-grade"><div><h3>Reservas (' + res.length + ')</h3>' + (res.length ? '<table class="lista"><thead><tr><th>Hora</th><th>Nome</th><th class="num">Pessoas</th><th>Situação</th><th>Obs.</th></tr></thead><tbody>' +
+      res.map(function (r) { return '<tr' + (r.situacao === 'cancelada' ? ' class="rs-cancelada"' : '') + '><td>' + (hora(r.hora) || '—') + '</td><td><b>' + esc(r.nome) + '</b></td><td class="num">' + (+r.pessoas || 0) + '</td><td>' + esc(SIT[r.situacao || 'confirmada']) + '</td><td class="rs-obs">' + esc(r.observacao || '') + '</td></tr>'; }).join('') + '</tbody></table>' : '<p class="mv-vazio">Nenhuma reserva.</p>') + '</div>' +
+      '<div><h3>Fila de espera (' + fila.length + ')</h3>' + (fila.length ? '<table class="lista"><thead><tr><th>#</th><th>Nome</th><th class="num">Pessoas</th><th>Chegou</th><th>Chamado</th><th>Saiu</th><th class="num">Espera</th><th>Resultado</th></tr></thead><tbody>' +
+      fila.map(function (r, i) { const e = espera(r); return '<tr><td>' + (i + 1) + '</td><td><b>' + esc(r.nome) + '</b></td><td class="num">' + (+r.pessoas || 0) + '</td><td>' + hhmm(r.chegada) + '</td><td>' + hhmm(r.chamado_em) + '</td><td>' + hhmm(r.finalizado_em) + '</td><td class="num">' + (e == null ? '' : tempo(e)) + '</td><td' + (r.status === 'desistiu' ? ' class="mv-ruim"' : '') + '>' + esc(ST_FILA[r.status] || r.status) + '</td></tr>'; }).join('') + '</tbody></table>' : '<p class="mv-vazio">Ninguém na fila.</p>') + '</div></div>';
+  }
+
+  function desenharSemana(dias) {
+    const ord = [3, 4, 5, 6, 0, 1, 2]; // quarta a terça, que é a semana da casa
+    const g = {};
+    Object.keys(dias).forEach(function (d) { const w = FT.diaSemana(d); (g[w] = g[w] || []).push(resumo(dias[d].res, dias[d].fila)); });
+    const linhas = ord.filter(function (w) { return g[w]; });
+    if (!linhas.length) { $('#mv-semana').innerHTML = '<p class="mv-vazio">Sem movimento no mês.</p>'; return; }
+    const m = function (l, k) { return Math.round(l.reduce(function (t, x) { return t + (x[k] || 0); }, 0) / l.length); };
+    $('#mv-semana').innerHTML = '<table class="lista"><thead><tr><th>Dia</th><th class="num">Dias</th><th class="num">Pessoas em reserva</th><th class="num">Grupos na fila</th><th class="num">Desistências</th><th class="num">Espera média</th><th class="num">Recebidas</th></tr></thead><tbody>' +
+      linhas.map(function (w) {
+        const l = g[w], esp = l.map(function (x) { return x.esperaMedia; }).filter(function (v) { return v != null; });
+        return '<tr><td><b>' + esc(FT.DIAS[w]) + '</b></td><td class="num">' + l.length + '</td><td class="num">' + m(l, 'resPessoas') + '</td><td class="num">' + m(l, 'fila') + '</td><td class="num">' + m(l, 'desistiu') + '</td><td class="num">' + (esp.length ? tempo(media(esp)) : '—') + '</td><td class="num"><b>' + m(l, 'recebidas') + '</b></td></tr>';
+      }).join('') + '</tbody></table>';
+  }
+
+  function desenharHoras() {
+    const h = {};
+    st.fila.forEach(function (r) { const x = horaChegada(r); h[x] = h[x] || { n: 0, d: 0 }; h[x].n++; if (r.status === 'desistiu') h[x].d++; });
+    const ks = Object.keys(h).map(Number).sort(function (a, b) { return (a < 6 ? a + 24 : a) - (b < 6 ? b + 24 : b); });
+    if (!ks.length) { $('#mv-horas').innerHTML = '<p class="mv-vazio">Ninguém na fila neste mês.</p>'; return; }
+    const max = Math.max.apply(null, ks.map(function (k) { return h[k].n; }));
+    $('#mv-horas').innerHTML = '<ul class="mv-horas">' + ks.map(function (k) {
+      return '<li><span>' + String(k).padStart(2, '0') + 'h</span><div class="mv-bar"><i style="width:' + Math.max(3, Math.round(h[k].n / max * 100)) + '%"></i></div><b>' + h[k].n + '</b><small>' + (h[k].d ? h[k].d + ' desist.' : '') + '</small></li>';
+    }).join('') + '</ul>';
+  }
+
+  function excel() {
+    if (typeof XLSX === 'undefined') { FT.aviso('O gerador de planilhas não carregou. Confira a internet e recarregue a página.', true); return; }
+    const wb = XLSX.utils.book_new(), dias = porDia();
+    const a1 = [['DIA', 'DATA', 'RESERVAS', 'PESSOAS RESERVADAS', 'COMPARECERAM', 'NÃO COMPARECERAM', 'CANCELADAS', 'GRUPOS NA FILA', 'PESSOAS NA FILA', 'SENTARAM', 'DESISTIRAM', 'ESPERA MÉDIA (MIN)', 'MAIOR ESPERA (MIN)', 'PESSOAS RECEBIDAS']];
+    Object.keys(dias).sort().forEach(function (d) {
+      const t = resumo(dias[d].res, dias[d].fila);
+      a1.push([FT.DIAS[FT.diaSemana(d)].toUpperCase(), FT.ddmmaaaa(d), t.reservas, t.resPessoas, t.veio, t.naoVeio, t.canceladas, t.fila, t.filaPessoas, t.sentou, t.desistiu, t.esperaMedia == null ? '' : Math.round(t.esperaMedia), t.esperaMaior == null ? '' : t.esperaMaior, t.recebidas]);
+    });
+    const a2 = [['DATA', 'HORA', 'NOME', 'PESSOAS', 'TELEFONE', 'SITUAÇÃO', 'OBSERVAÇÃO']].concat(st.reservas.slice().sort(function (a, b) { return a.data < b.data ? -1 : a.data > b.data ? 1 : (hora(a.hora) < hora(b.hora) ? -1 : 1); }).map(function (r) {
+      return [FT.ddmmaaaa(r.data), hora(r.hora), r.nome, +r.pessoas || 0, r.telefone || '', SIT[r.situacao || 'confirmada'].toUpperCase(), r.observacao || ''];
+    }));
+    const a3 = [['DIA', 'NOME', 'PESSOAS', 'CHEGOU', 'CHAMADO', 'SAIU', 'ESPERA (MIN)', 'RESULTADO', 'OBSERVAÇÃO']].concat(st.fila.slice().sort(function (a, b) { return a.chegada < b.chegada ? -1 : 1; }).map(function (r) {
+      const e = espera(r);
+      return [FT.ddmmaaaa(r.dia), r.nome, +r.pessoas || 0, hhmm(r.chegada), hhmm(r.chamado_em), hhmm(r.finalizado_em), e == null ? '' : e, (ST_FILA[r.status] || r.status).toUpperCase(), r.observacao || ''];
+    }));
+    [[a1, 'DIA A DIA', 14], [a2, 'RESERVAS', 16], [a3, 'FILA DE ESPERA', 14]].forEach(function (x) {
+      const ws = XLSX.utils.aoa_to_sheet(x[0]); ws['!cols'] = x[0][0].map(function (c, i) { return { wch: i === 2 || (x[1] !== 'DIA A DIA' && i === 1) ? 26 : x[2] }; });
+      XLSX.utils.book_append_sheet(wb, ws, x[1]);
+    });
+    XLSX.writeFile(wb, 'movimento_reservas_fila_' + st.mes + '.xlsx');
+  }
+
+  let montado = false;
+  FT.telas.movimento = {
+    abrir: async function () {
+      if (!montado) { montado = true; st.mes = FT.hoje().slice(0, 7); montar(); }
+      await carregar();
+    }
+  };
+})();
+
 /* Forneria Toscana — Fila de espera
  * Anotar quem chegou (nome + pessoas), ver a ordem de chegada e o tempo de espera,
  * chamar o próximo (com aviso opcional no WhatsApp do cliente) e marcar se sentou ou desistiu. */
@@ -11197,7 +11445,7 @@ window.FT_CONFIG = {
   function montar() {
     $('#tela-fila').innerHTML =
       '<div class="cab-tela"><div><h1>Fila de espera</h1><p>Anote quem chegou, chame pela ordem e marque quando sentar. A lista atualiza sozinha a cada 20 segundos.</p></div>' +
-      '<div class="acoes-linha"><span class="pilula" id="fl-dia"></span></div></div>' +
+      '<div class="acoes-linha"><a class="btn btn-sec btn-p" href="#movimento">Histórico do movimento</a><span class="pilula" id="fl-dia"></span></div></div>' +
       '<form class="painel fl-add" id="fl-form" novalidate autocomplete="off">' +
       '<label class="fl-nome" for="fl-nome">Nome do cliente<input id="fl-nome" placeholder="Nome" required></label>' +
       '<div class="fl-pes"><span>Pessoas</span><div class="fl-chips" id="fl-chips">' +
@@ -12128,6 +12376,7 @@ window.FT_CONFIG = {
       },
       fila: {
         listar: function (dia) { return acao('fila_listar', { dia: dia }); },
+        periodo: function (de, ate) { return acao('fila_periodo', { de: de, ate: ate }); },
         salvar: function (r) { return acao('fila_salvar', r); }
       },
       funcionarios: { listar: function () { return acao('funcionarios'); } },
@@ -12187,14 +12436,14 @@ window.FT_CONFIG = {
   'use strict';
   const FT = window.FT;
   const $ = FT.$;
-  const TELAS = ['home', 'reservas', 'fila', 'indicadores', 'produtos', 'descontos', 'pagamento', 'folha', 'fechamento', 'escala', 'fluxo', 'dre', 'analise', 'est-contagem', 'est-produtos', 'est-notas', 'est-acerto', 'fichas', 'compras', 'cotacao', 'fornecedores', 'ponto', 'pastas', 'documentos', 'funcionarios', 'usuarios', 'importar'];
+  const TELAS = ['home', 'reservas', 'fila', 'movimento', 'indicadores', 'produtos', 'descontos', 'pagamento', 'folha', 'fechamento', 'escala', 'fluxo', 'dre', 'analise', 'est-contagem', 'est-produtos', 'est-notas', 'est-acerto', 'fichas', 'compras', 'cotacao', 'fornecedores', 'ponto', 'pastas', 'documentos', 'funcionarios', 'usuarios', 'importar'];
   let atual = null;
 
   async function abrirTela() {
     let nome = (location.hash || '').replace('#', '');
     if (TELAS.indexOf(nome) < 0) nome = 'home';
     if (FT.soDre) nome = 'dre'; // acesso da consultoria: só a DRE
-    if (FT.soReservas && nome !== 'reservas' && nome !== 'fila') nome = 'reservas'; // acesso só a Reservas e Fila
+    if (FT.soReservas && nome !== 'reservas' && nome !== 'fila' && nome !== 'movimento') nome = 'reservas'; // acesso só a Reservas e Fila
     if (atual && atual !== nome && FT.telas[atual] && FT.telas[atual].sair) FT.telas[atual].sair();
     atual = nome;
     TELAS.forEach(function (t) {
